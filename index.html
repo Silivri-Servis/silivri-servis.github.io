@@ -1,0 +1,2124 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="tr"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Silivri Kavaklı - Kınalı Kantar | Özel Durak ve 3 Vardiyalı Servis Takip</title>
+<!-- Tailwind CSS -->
+<script src="https://cdn.tailwindcss.com"></script>
+<!-- Google Fonts: Inter -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<!-- Leaflet CSS & JS -->
+<link href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<!-- Phosphor Icons -->
+
+<script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: {
+                        slate: { 850: '#151e2e', 950: '#0b1120' }
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #090d16;
+            color: #f8fafc;
+            overflow-x: hidden;
+        }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #0f172a; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #475569; }
+
+        #map { width: 100%; height: 100%; background: #0f172a; z-index: 1; }
+        #map.add-mode { cursor: crosshair !important; }
+
+        /* Durak Marker Stilleri */
+        .stop-marker-container { position: relative; display: flex; align-items: center; justify-content: center; }
+        .stop-pin {
+            width: 36px; height: 36px; border-radius: 9999px;
+            background: #0f172a; border: 3px solid #38bdf8;
+            color: #f8fafc; font-weight: 700; font-size: 13px;
+            display: flex; align-items: center; justify-content: center;
+            box-shadow: 0 6px 16px rgba(0,0,0,0.55); transition: all 0.25s ease;
+        }
+        .stop-pin.destination { border-color: #10b981; background: #064e3b; }
+        .stop-pin.inactive-shift {
+            border-color: #64748b; background: #1e293b; color: #94a3b8; opacity: 0.65;
+        }
+        .stop-pin.active {
+            background: #0284c7; border-color: #ffffff; transform: scale(1.26);
+            box-shadow: 0 0 24px rgba(56, 189, 248, 0.95);
+        }
+        .stop-pin.destination.active {
+            background: #10b981; border-color: #ffffff;
+            box-shadow: 0 0 24px rgba(16, 185, 129, 0.95);
+        }
+        .stop-pulse {
+            position: absolute; width: 54px; height: 54px; border-radius: 9999px;
+            border: 2px solid #38bdf8; animation: pulseRing 1.6s ease-out infinite; pointer-events: none;
+        }
+        .stop-pulse.destination { border-color: #10b981; }
+        @keyframes pulseRing {
+            0% { transform: scale(0.6); opacity: 0.9; }
+            100% { transform: scale(1.45); opacity: 0; }
+        }
+
+        /* Servis Aracı İkonu */
+        .bus-marker {
+            width: 46px; height: 46px; border-radius: 9999px;
+            background: linear-gradient(135deg, #f59e0b, #ea580c);
+            border: 3px solid #ffffff; display: flex; align-items: center; justify-content: center;
+            color: white; box-shadow: 0 0 22px rgba(245, 158, 11, 0.8), 0 8px 16px rgba(0,0,0,0.5);
+        }
+
+        /* Özel Leaflet Popup */
+        .leaflet-popup-content-wrapper {
+            background: #0f172a; color: #f8fafc; border: 1px solid #334155;
+            border-radius: 16px; box-shadow: 0 14px 32px rgba(0,0,0,0.65);
+        }
+        .leaflet-popup-tip { background: #0f172a; border: 1px solid #334155; }
+        .leaflet-popup-close-button { color: #94a3b8 !important; padding: 6px 8px 0 0 !important; }
+    </style>
+<style>*, ::before, ::after{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/* ! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com */*,::after,::before{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}::after,::before{--tw-content:''}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;tab-size:4;font-family:Inter, sans-serif;font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0;padding:0}legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.pointer-events-none{pointer-events:none}.pointer-events-auto{pointer-events:auto}.fixed{position:fixed}.absolute{position:absolute}.relative{position:relative}.inset-0{inset:0px}.bottom-4{bottom:1rem}.bottom-5{bottom:1.25rem}.left-1\/2{left:50%}.left-3\.5{left:0.875rem}.right-3\.5{right:0.875rem}.right-5{right:1.25rem}.top-20{top:5rem}.top-3\.5{top:0.875rem}.z-\[1100\]{z-index:1100}.z-\[1200\]{z-index:1200}.z-\[1250\]{z-index:1250}.z-\[1300\]{z-index:1300}.z-\[400\]{z-index:400}.mb-1{margin-bottom:0.25rem}.ml-0\.5{margin-left:0.125rem}.ml-1{margin-left:0.25rem}.mt-0\.5{margin-top:0.125rem}.block{display:block}.flex{display:flex}.inline-flex{display:inline-flex}.grid{display:grid}.hidden{display:none}.h-1\.5{height:0.375rem}.h-10{height:2.5rem}.h-2{height:0.5rem}.h-5{height:1.25rem}.h-6{height:1.5rem}.h-9{height:2.25rem}.h-\[46vh\]{height:46vh}.h-full{height:100%}.h-7{height:1.75rem}.max-h-60{max-height:15rem}.max-h-\[92vh\]{max-height:92vh}.min-h-screen{min-height:100vh}.w-10{width:2.5rem}.w-2{width:0.5rem}.w-5{width:1.25rem}.w-6{width:1.5rem}.w-9{width:2.25rem}.w-full{width:100%}.w-7{width:1.75rem}.min-w-max{min-width:max-content}.min-w-0{min-width:0px}.max-w-6xl{max-width:72rem}.max-w-md{max-width:28rem}.max-w-sm{max-width:24rem}.flex-1{flex:1 1 0%}.flex-shrink-0{flex-shrink:0}.-translate-x-1\/2{--tw-translate-x:-50%;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.translate-y-4{--tw-translate-y:1rem;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.grid-cols-3{grid-template-columns:repeat(3, minmax(0, 1fr))}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-start{align-items:flex-start}.items-center{align-items:center}.justify-end{justify-content:flex-end}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-0\.5{gap:0.125rem}.gap-1{gap:0.25rem}.gap-1\.5{gap:0.375rem}.gap-2{gap:0.5rem}.gap-2\.5{gap:0.625rem}.gap-3{gap:0.75rem}.space-y-1 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.25rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.25rem * var(--tw-space-y-reverse))}.space-y-1\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.375rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.375rem * var(--tw-space-y-reverse))}.space-y-2 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.5rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.5rem * var(--tw-space-y-reverse))}.space-y-2\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.625rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.625rem * var(--tw-space-y-reverse))}.space-y-3 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.75rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.75rem * var(--tw-space-y-reverse))}.space-y-4 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1rem * var(--tw-space-y-reverse))}.overflow-auto{overflow:auto}.overflow-hidden{overflow:hidden}.overflow-y-auto{overflow-y:auto}.truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.whitespace-nowrap{white-space:nowrap}.rounded-2xl{border-radius:1rem}.rounded-full{border-radius:9999px}.rounded-lg{border-radius:0.5rem}.rounded-md{border-radius:0.375rem}.rounded-xl{border-radius:0.75rem}.rounded{border-radius:0.25rem}.border{border-width:1px}.border-b{border-bottom-width:1px}.border-t{border-top-width:1px}.border-dashed{border-style:dashed}.border-amber-300\/60{border-color:rgb(252 211 77 / 0.6)}.border-amber-500\/40{border-color:rgb(245 158 11 / 0.4)}.border-emerald-300\/60{border-color:rgb(110 231 183 / 0.6)}.border-emerald-500\/40{border-color:rgb(16 185 129 / 0.4)}.border-emerald-500\/50{border-color:rgb(16 185 129 / 0.5)}.border-indigo-500\/30{border-color:rgb(99 102 241 / 0.3)}.border-indigo-500\/40{border-color:rgb(99 102 241 / 0.4)}.border-purple-500\/50{border-color:rgb(168 85 247 / 0.5)}.border-rose-500\/40{border-color:rgb(244 63 94 / 0.4)}.border-sky-500\/30{border-color:rgb(14 165 233 / 0.3)}.border-sky-500\/40{border-color:rgb(14 165 233 / 0.4)}.border-sky-500\/50{border-color:rgb(14 165 233 / 0.5)}.border-slate-600{--tw-border-opacity:1;border-color:rgb(71 85 105 / var(--tw-border-opacity, 1))}.border-slate-700{--tw-border-opacity:1;border-color:rgb(51 65 85 / var(--tw-border-opacity, 1))}.border-slate-700\/80{border-color:rgb(51 65 85 / 0.8)}.border-slate-800{--tw-border-opacity:1;border-color:rgb(30 41 59 / var(--tw-border-opacity, 1))}.border-slate-800\/90{border-color:rgb(30 41 59 / 0.9)}.border-transparent{border-color:transparent}.border-emerald-500\/30{border-color:rgb(16 185 129 / 0.3)}.border-sky-500{--tw-border-opacity:1;border-color:rgb(14 165 233 / var(--tw-border-opacity, 1))}.border-slate-800\/80{border-color:rgb(30 41 59 / 0.8)}.border-emerald-300{--tw-border-opacity:1;border-color:rgb(110 231 183 / var(--tw-border-opacity, 1))}.border-slate-800\/60{border-color:rgb(30 41 59 / 0.6)}.border-amber-500\/30{border-color:rgb(245 158 11 / 0.3)}.bg-slate-950{--tw-bg-opacity:1;background-color:rgb(11 17 32 / var(--tw-bg-opacity, 1))}.bg-amber-400{--tw-bg-opacity:1;background-color:rgb(251 191 36 / var(--tw-bg-opacity, 1))}.bg-amber-500{--tw-bg-opacity:1;background-color:rgb(245 158 11 / var(--tw-bg-opacity, 1))}.bg-amber-500\/20{background-color:rgb(245 158 11 / 0.2)}.bg-amber-600\/95{background-color:rgb(217 119 6 / 0.95)}.bg-emerald-500\/25{background-color:rgb(16 185 129 / 0.25)}.bg-emerald-600{--tw-bg-opacity:1;background-color:rgb(5 150 105 / var(--tw-bg-opacity, 1))}.bg-emerald-600\/20{background-color:rgb(5 150 105 / 0.2)}.bg-emerald-600\/95{background-color:rgb(5 150 105 / 0.95)}.bg-emerald-700{--tw-bg-opacity:1;background-color:rgb(4 120 87 / var(--tw-bg-opacity, 1))}.bg-indigo-500\/15{background-color:rgb(99 102 241 / 0.15)}.bg-indigo-500\/20{background-color:rgb(99 102 241 / 0.2)}.bg-indigo-600{--tw-bg-opacity:1;background-color:rgb(79 70 229 / var(--tw-bg-opacity, 1))}.bg-purple-500\/25{background-color:rgb(168 85 247 / 0.25)}.bg-rose-600\/20{background-color:rgb(225 29 72 / 0.2)}.bg-sky-500\/20{background-color:rgb(14 165 233 / 0.2)}.bg-sky-500\/25{background-color:rgb(14 165 233 / 0.25)}.bg-sky-600{--tw-bg-opacity:1;background-color:rgb(2 132 199 / var(--tw-bg-opacity, 1))}.bg-slate-800{--tw-bg-opacity:1;background-color:rgb(30 41 59 / var(--tw-bg-opacity, 1))}.bg-slate-900{--tw-bg-opacity:1;background-color:rgb(15 23 42 / var(--tw-bg-opacity, 1))}.bg-slate-900\/80{background-color:rgb(15 23 42 / 0.8)}.bg-slate-900\/90{background-color:rgb(15 23 42 / 0.9)}.bg-slate-900\/95{background-color:rgb(15 23 42 / 0.95)}.bg-slate-950\/60{background-color:rgb(11 17 32 / 0.6)}.bg-slate-950\/70{background-color:rgb(11 17 32 / 0.7)}.bg-slate-950\/75{background-color:rgb(11 17 32 / 0.75)}.bg-slate-950\/80{background-color:rgb(11 17 32 / 0.8)}.bg-slate-950\/85{background-color:rgb(11 17 32 / 0.85)}.bg-transparent{background-color:transparent}.bg-emerald-500\/15{background-color:rgb(16 185 129 / 0.15)}.bg-emerald-500\/20{background-color:rgb(16 185 129 / 0.2)}.bg-amber-500\/10{background-color:rgb(245 158 11 / 0.1)}.bg-gradient-to-r{background-image:linear-gradient(to right, var(--tw-gradient-stops))}.from-sky-500{--tw-gradient-from:#0ea5e9 var(--tw-gradient-from-position);--tw-gradient-to:rgb(14 165 233 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.from-sky-600{--tw-gradient-from:#0284c7 var(--tw-gradient-from-position);--tw-gradient-to:rgb(2 132 199 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.via-amber-400{--tw-gradient-to:rgb(251 191 36 / 0)  var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), #fbbf24 var(--tw-gradient-via-position), var(--tw-gradient-to)}.to-blue-600{--tw-gradient-to:#2563eb var(--tw-gradient-to-position)}.to-emerald-400{--tw-gradient-to:#34d399 var(--tw-gradient-to-position)}.p-0\.5{padding:0.125rem}.p-1{padding:0.25rem}.p-1\.5{padding:0.375rem}.p-2{padding:0.5rem}.p-3{padding:0.75rem}.p-3\.5{padding:0.875rem}.p-4{padding:1rem}.p-5{padding:1.25rem}.px-1{padding-left:0.25rem;padding-right:0.25rem}.px-2{padding-left:0.5rem;padding-right:0.5rem}.px-2\.5{padding-left:0.625rem;padding-right:0.625rem}.px-3{padding-left:0.75rem;padding-right:0.75rem}.px-3\.5{padding-left:0.875rem;padding-right:0.875rem}.px-4{padding-left:1rem;padding-right:1rem}.py-0\.5{padding-top:0.125rem;padding-bottom:0.125rem}.py-1{padding-top:0.25rem;padding-bottom:0.25rem}.py-1\.5{padding-top:0.375rem;padding-bottom:0.375rem}.py-2{padding-top:0.5rem;padding-bottom:0.5rem}.py-2\.5{padding-top:0.625rem;padding-bottom:0.625rem}.px-1\.5{padding-left:0.375rem;padding-right:0.375rem}.pr-0\.5{padding-right:0.125rem}.pt-2{padding-top:0.5rem}.pl-2{padding-left:0.5rem}.pr-1{padding-right:0.25rem}.text-left{text-align:left}.text-center{text-align:center}.text-\[10px\]{font-size:10px}.text-\[11px\]{font-size:11px}.text-base{font-size:1rem;line-height:1.5rem}.text-lg{font-size:1.125rem;line-height:1.75rem}.text-sm{font-size:0.875rem;line-height:1.25rem}.text-xl{font-size:1.25rem;line-height:1.75rem}.text-xs{font-size:0.75rem;line-height:1rem}.text-2xl{font-size:1.5rem;line-height:2rem}.font-bold{font-weight:700}.font-medium{font-weight:500}.font-semibold{font-weight:600}.uppercase{text-transform:uppercase}.italic{font-style:italic}.leading-tight{line-height:1.25}.tracking-wider{letter-spacing:0.05em}.text-amber-200{--tw-text-opacity:1;color:rgb(253 230 138 / var(--tw-text-opacity, 1))}.text-amber-300{--tw-text-opacity:1;color:rgb(252 211 77 / var(--tw-text-opacity, 1))}.text-amber-400{--tw-text-opacity:1;color:rgb(251 191 36 / var(--tw-text-opacity, 1))}.text-emerald-300{--tw-text-opacity:1;color:rgb(110 231 183 / var(--tw-text-opacity, 1))}.text-emerald-400{--tw-text-opacity:1;color:rgb(52 211 153 / var(--tw-text-opacity, 1))}.text-indigo-300{--tw-text-opacity:1;color:rgb(165 180 252 / var(--tw-text-opacity, 1))}.text-indigo-400{--tw-text-opacity:1;color:rgb(129 140 248 / var(--tw-text-opacity, 1))}.text-orange-400{--tw-text-opacity:1;color:rgb(251 146 60 / var(--tw-text-opacity, 1))}.text-purple-300{--tw-text-opacity:1;color:rgb(216 180 254 / var(--tw-text-opacity, 1))}.text-purple-400{--tw-text-opacity:1;color:rgb(192 132 252 / var(--tw-text-opacity, 1))}.text-rose-300{--tw-text-opacity:1;color:rgb(253 164 175 / var(--tw-text-opacity, 1))}.text-sky-300{--tw-text-opacity:1;color:rgb(125 211 252 / var(--tw-text-opacity, 1))}.text-sky-400{--tw-text-opacity:1;color:rgb(56 189 248 / var(--tw-text-opacity, 1))}.text-slate-100{--tw-text-opacity:1;color:rgb(241 245 249 / var(--tw-text-opacity, 1))}.text-slate-200{--tw-text-opacity:1;color:rgb(226 232 240 / var(--tw-text-opacity, 1))}.text-slate-300{--tw-text-opacity:1;color:rgb(203 213 225 / var(--tw-text-opacity, 1))}.text-slate-400{--tw-text-opacity:1;color:rgb(148 163 184 / var(--tw-text-opacity, 1))}.text-slate-950{--tw-text-opacity:1;color:rgb(11 17 32 / var(--tw-text-opacity, 1))}.text-white{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.text-rose-400{--tw-text-opacity:1;color:rgb(251 113 133 / var(--tw-text-opacity, 1))}.text-slate-500{--tw-text-opacity:1;color:rgb(100 116 139 / var(--tw-text-opacity, 1))}.opacity-0{opacity:0}.opacity-80{opacity:0.8}.opacity-75{opacity:0.75}.shadow-2xl{--tw-shadow:0 25px 50px -12px rgb(0 0 0 / 0.25);--tw-shadow-colored:0 25px 50px -12px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-lg{--tw-shadow:0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 10px 15px -3px var(--tw-shadow-color), 0 4px 6px -4px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-md{--tw-shadow:0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 4px 6px -1px var(--tw-shadow-color), 0 2px 4px -2px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-xl{--tw-shadow:0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 20px 25px -5px var(--tw-shadow-color), 0 8px 10px -6px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-blue-950\/50{--tw-shadow-color:rgb(23 37 84 / 0.5);--tw-shadow:var(--tw-shadow-colored)}.shadow-emerald-950\/60{--tw-shadow-color:rgb(2 44 34 / 0.6);--tw-shadow:var(--tw-shadow-colored)}.shadow-indigo-950\/60{--tw-shadow-color:rgb(30 27 75 / 0.6);--tw-shadow:var(--tw-shadow-colored)}.backdrop-blur-md{--tw-backdrop-blur:blur(12px);-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.backdrop-blur-sm{--tw-backdrop-blur:blur(4px);-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.transition{transition-property:color, background-color, border-color, fill, stroke, opacity, box-shadow, transform, filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.transition-all{transition-property:all;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.duration-150{transition-duration:150ms}.duration-300{transition-duration:300ms}.hover\:border-slate-700:hover{--tw-border-opacity:1;border-color:rgb(51 65 85 / var(--tw-border-opacity, 1))}.hover\:bg-amber-400:hover{--tw-bg-opacity:1;background-color:rgb(251 191 36 / var(--tw-bg-opacity, 1))}.hover\:bg-emerald-500:hover{--tw-bg-opacity:1;background-color:rgb(16 185 129 / var(--tw-bg-opacity, 1))}.hover\:bg-emerald-600:hover{--tw-bg-opacity:1;background-color:rgb(5 150 105 / var(--tw-bg-opacity, 1))}.hover\:bg-emerald-600\/35:hover{background-color:rgb(5 150 105 / 0.35)}.hover\:bg-emerald-900\/60:hover{background-color:rgb(6 78 59 / 0.6)}.hover\:bg-indigo-500:hover{--tw-bg-opacity:1;background-color:rgb(99 102 241 / var(--tw-bg-opacity, 1))}.hover\:bg-rose-600\/35:hover{background-color:rgb(225 29 72 / 0.35)}.hover\:bg-rose-900\/60:hover{background-color:rgb(136 19 55 / 0.6)}.hover\:bg-rose-950\/60:hover{background-color:rgb(76 5 25 / 0.6)}.hover\:bg-sky-500:hover{--tw-bg-opacity:1;background-color:rgb(14 165 233 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-700:hover{--tw-bg-opacity:1;background-color:rgb(51 65 85 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-800:hover{--tw-bg-opacity:1;background-color:rgb(30 41 59 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-950:hover{--tw-bg-opacity:1;background-color:rgb(11 17 32 / var(--tw-bg-opacity, 1))}.hover\:bg-emerald-500\/25:hover{background-color:rgb(16 185 129 / 0.25)}.hover\:from-sky-500:hover{--tw-gradient-from:#0ea5e9 var(--tw-gradient-from-position);--tw-gradient-to:rgb(14 165 233 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.hover\:to-blue-500:hover{--tw-gradient-to:#3b82f6 var(--tw-gradient-to-position)}.hover\:text-emerald-300:hover{--tw-text-opacity:1;color:rgb(110 231 183 / var(--tw-text-opacity, 1))}.hover\:text-rose-300:hover{--tw-text-opacity:1;color:rgb(253 164 175 / var(--tw-text-opacity, 1))}.hover\:text-sky-300:hover{--tw-text-opacity:1;color:rgb(125 211 252 / var(--tw-text-opacity, 1))}.hover\:text-slate-200:hover{--tw-text-opacity:1;color:rgb(226 232 240 / var(--tw-text-opacity, 1))}.hover\:text-white:hover{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.hover\:text-rose-400:hover{--tw-text-opacity:1;color:rgb(251 113 133 / var(--tw-text-opacity, 1))}.hover\:text-sky-400:hover{--tw-text-opacity:1;color:rgb(56 189 248 / var(--tw-text-opacity, 1))}.focus\:border-emerald-500:focus{--tw-border-opacity:1;border-color:rgb(16 185 129 / var(--tw-border-opacity, 1))}.focus\:border-indigo-500:focus{--tw-border-opacity:1;border-color:rgb(99 102 241 / var(--tw-border-opacity, 1))}.focus\:border-sky-500:focus{--tw-border-opacity:1;border-color:rgb(14 165 233 / var(--tw-border-opacity, 1))}.focus\:outline-none:focus{outline:2px solid transparent;outline-offset:2px}.active\:scale-95:active{--tw-scale-x:.95;--tw-scale-y:.95;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.active\:scale-\[0\.99\]:active{--tw-scale-x:0.99;--tw-scale-y:0.99;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.disabled\:opacity-30:disabled{opacity:0.3}@media (min-width: 640px){.sm\:inline-block{display:inline-block}.sm\:h-\[52vh\]{height:52vh}.sm\:p-4{padding:1rem}.sm\:text-base{font-size:1rem;line-height:1.5rem}.sm\:text-sm{font-size:0.875rem;line-height:1.25rem}}@media (min-width: 1024px){.lg\:h-screen{height:100vh}.lg\:h-full{height:100%}.lg\:w-1\/2{width:50%}.lg\:flex-row{flex-direction:row}.lg\:overflow-hidden{overflow:hidden}.lg\:border-b-0{border-bottom-width:0px}.lg\:border-r{border-right-width:1px}}</style><style>*, ::before, ::after{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/* ! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com */*,::after,::before{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}::after,::before{--tw-content:''}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;tab-size:4;font-family:Inter, sans-serif;font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0;padding:0}legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.pointer-events-none{pointer-events:none}.pointer-events-auto{pointer-events:auto}.fixed{position:fixed}.absolute{position:absolute}.relative{position:relative}.sticky{position:sticky}.inset-0{inset:0px}.bottom-4{bottom:1rem}.bottom-5{bottom:1.25rem}.left-1\/2{left:50%}.left-3\.5{left:0.875rem}.right-3\.5{right:0.875rem}.right-5{right:1.25rem}.top-20{top:5rem}.top-3\.5{top:0.875rem}.left-0{left:0px}.z-\[1100\]{z-index:1100}.z-\[1200\]{z-index:1200}.z-\[1250\]{z-index:1250}.z-\[1300\]{z-index:1300}.z-\[400\]{z-index:400}.z-10{z-index:10}.mb-1{margin-bottom:0.25rem}.ml-0\.5{margin-left:0.125rem}.ml-1{margin-left:0.25rem}.mt-0\.5{margin-top:0.125rem}.block{display:block}.flex{display:flex}.inline-flex{display:inline-flex}.grid{display:grid}.hidden{display:none}.h-1\.5{height:0.375rem}.h-10{height:2.5rem}.h-2{height:0.5rem}.h-5{height:1.25rem}.h-6{height:1.5rem}.h-7{height:1.75rem}.h-9{height:2.25rem}.h-\[46vh\]{height:46vh}.h-full{height:100%}.max-h-60{max-height:15rem}.max-h-\[92vh\]{max-height:92vh}.min-h-screen{min-height:100vh}.w-10{width:2.5rem}.w-2{width:0.5rem}.w-5{width:1.25rem}.w-6{width:1.5rem}.w-7{width:1.75rem}.w-9{width:2.25rem}.w-full{width:100%}.w-8{width:2rem}.min-w-0{min-width:0px}.min-w-max{min-width:max-content}.min-w-\[190px\]{min-width:190px}.min-w-\[210px\]{min-width:210px}.max-w-6xl{max-width:72rem}.max-w-md{max-width:28rem}.max-w-sm{max-width:24rem}.max-w-\[180px\]{max-width:180px}.flex-1{flex:1 1 0%}.flex-shrink-0{flex-shrink:0}.border-collapse{border-collapse:collapse}.-translate-x-1\/2{--tw-translate-x:-50%;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.translate-y-4{--tw-translate-y:1rem;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.grid-cols-3{grid-template-columns:repeat(3, minmax(0, 1fr))}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-start{align-items:flex-start}.items-center{align-items:center}.justify-end{justify-content:flex-end}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-0\.5{gap:0.125rem}.gap-1{gap:0.25rem}.gap-1\.5{gap:0.375rem}.gap-2{gap:0.5rem}.gap-2\.5{gap:0.625rem}.gap-3{gap:0.75rem}.space-y-1 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.25rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.25rem * var(--tw-space-y-reverse))}.space-y-1\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.375rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.375rem * var(--tw-space-y-reverse))}.space-y-2 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.5rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.5rem * var(--tw-space-y-reverse))}.space-y-2\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.625rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.625rem * var(--tw-space-y-reverse))}.space-y-3 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.75rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.75rem * var(--tw-space-y-reverse))}.space-y-4 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1rem * var(--tw-space-y-reverse))}.overflow-auto{overflow:auto}.overflow-hidden{overflow:hidden}.overflow-y-auto{overflow-y:auto}.truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.whitespace-nowrap{white-space:nowrap}.rounded{border-radius:0.25rem}.rounded-2xl{border-radius:1rem}.rounded-full{border-radius:9999px}.rounded-lg{border-radius:0.5rem}.rounded-md{border-radius:0.375rem}.rounded-xl{border-radius:0.75rem}.border{border-width:1px}.border-b{border-bottom-width:1px}.border-t{border-top-width:1px}.border-dashed{border-style:dashed}.border-amber-300\/60{border-color:rgb(252 211 77 / 0.6)}.border-amber-500\/40{border-color:rgb(245 158 11 / 0.4)}.border-emerald-300\/60{border-color:rgb(110 231 183 / 0.6)}.border-emerald-500\/30{border-color:rgb(16 185 129 / 0.3)}.border-emerald-500\/40{border-color:rgb(16 185 129 / 0.4)}.border-emerald-500\/50{border-color:rgb(16 185 129 / 0.5)}.border-indigo-500\/30{border-color:rgb(99 102 241 / 0.3)}.border-indigo-500\/40{border-color:rgb(99 102 241 / 0.4)}.border-purple-500\/50{border-color:rgb(168 85 247 / 0.5)}.border-rose-500\/40{border-color:rgb(244 63 94 / 0.4)}.border-sky-500{--tw-border-opacity:1;border-color:rgb(14 165 233 / var(--tw-border-opacity, 1))}.border-sky-500\/30{border-color:rgb(14 165 233 / 0.3)}.border-sky-500\/40{border-color:rgb(14 165 233 / 0.4)}.border-sky-500\/50{border-color:rgb(14 165 233 / 0.5)}.border-slate-600{--tw-border-opacity:1;border-color:rgb(71 85 105 / var(--tw-border-opacity, 1))}.border-slate-700{--tw-border-opacity:1;border-color:rgb(51 65 85 / var(--tw-border-opacity, 1))}.border-slate-700\/80{border-color:rgb(51 65 85 / 0.8)}.border-slate-800{--tw-border-opacity:1;border-color:rgb(30 41 59 / var(--tw-border-opacity, 1))}.border-slate-800\/80{border-color:rgb(30 41 59 / 0.8)}.border-slate-800\/90{border-color:rgb(30 41 59 / 0.9)}.border-transparent{border-color:transparent}.border-amber-500\/30{border-color:rgb(245 158 11 / 0.3)}.border-rose-500\/50{border-color:rgb(244 63 94 / 0.5)}.border-emerald-300{--tw-border-opacity:1;border-color:rgb(110 231 183 / var(--tw-border-opacity, 1))}.border-slate-800\/60{border-color:rgb(30 41 59 / 0.6)}.border-emerald-500{--tw-border-opacity:1;border-color:rgb(16 185 129 / var(--tw-border-opacity, 1))}.bg-slate-950{--tw-bg-opacity:1;background-color:rgb(11 17 32 / var(--tw-bg-opacity, 1))}.bg-amber-400{--tw-bg-opacity:1;background-color:rgb(251 191 36 / var(--tw-bg-opacity, 1))}.bg-amber-500{--tw-bg-opacity:1;background-color:rgb(245 158 11 / var(--tw-bg-opacity, 1))}.bg-amber-500\/20{background-color:rgb(245 158 11 / 0.2)}.bg-amber-600\/95{background-color:rgb(217 119 6 / 0.95)}.bg-emerald-500\/15{background-color:rgb(16 185 129 / 0.15)}.bg-emerald-500\/20{background-color:rgb(16 185 129 / 0.2)}.bg-emerald-500\/25{background-color:rgb(16 185 129 / 0.25)}.bg-emerald-600{--tw-bg-opacity:1;background-color:rgb(5 150 105 / var(--tw-bg-opacity, 1))}.bg-emerald-600\/20{background-color:rgb(5 150 105 / 0.2)}.bg-emerald-600\/95{background-color:rgb(5 150 105 / 0.95)}.bg-emerald-700{--tw-bg-opacity:1;background-color:rgb(4 120 87 / var(--tw-bg-opacity, 1))}.bg-indigo-500\/15{background-color:rgb(99 102 241 / 0.15)}.bg-indigo-500\/20{background-color:rgb(99 102 241 / 0.2)}.bg-indigo-600{--tw-bg-opacity:1;background-color:rgb(79 70 229 / var(--tw-bg-opacity, 1))}.bg-purple-500\/25{background-color:rgb(168 85 247 / 0.25)}.bg-rose-600\/20{background-color:rgb(225 29 72 / 0.2)}.bg-sky-500\/20{background-color:rgb(14 165 233 / 0.2)}.bg-sky-500\/25{background-color:rgb(14 165 233 / 0.25)}.bg-sky-600{--tw-bg-opacity:1;background-color:rgb(2 132 199 / var(--tw-bg-opacity, 1))}.bg-slate-800{--tw-bg-opacity:1;background-color:rgb(30 41 59 / var(--tw-bg-opacity, 1))}.bg-slate-900{--tw-bg-opacity:1;background-color:rgb(15 23 42 / var(--tw-bg-opacity, 1))}.bg-slate-900\/80{background-color:rgb(15 23 42 / 0.8)}.bg-slate-900\/90{background-color:rgb(15 23 42 / 0.9)}.bg-slate-900\/95{background-color:rgb(15 23 42 / 0.95)}.bg-slate-950\/60{background-color:rgb(11 17 32 / 0.6)}.bg-slate-950\/70{background-color:rgb(11 17 32 / 0.7)}.bg-slate-950\/75{background-color:rgb(11 17 32 / 0.75)}.bg-slate-950\/80{background-color:rgb(11 17 32 / 0.8)}.bg-slate-950\/85{background-color:rgb(11 17 32 / 0.85)}.bg-transparent{background-color:transparent}.bg-amber-500\/10{background-color:rgb(245 158 11 / 0.1)}.bg-emerald-950\/70{background-color:rgb(2 44 34 / 0.7)}.bg-rose-950\/70{background-color:rgb(76 5 25 / 0.7)}.bg-indigo-600\/30{background-color:rgb(79 70 229 / 0.3)}.bg-gradient-to-r{background-image:linear-gradient(to right, var(--tw-gradient-stops))}.from-sky-500{--tw-gradient-from:#0ea5e9 var(--tw-gradient-from-position);--tw-gradient-to:rgb(14 165 233 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.from-sky-600{--tw-gradient-from:#0284c7 var(--tw-gradient-from-position);--tw-gradient-to:rgb(2 132 199 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.via-amber-400{--tw-gradient-to:rgb(251 191 36 / 0)  var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), #fbbf24 var(--tw-gradient-via-position), var(--tw-gradient-to)}.to-blue-600{--tw-gradient-to:#2563eb var(--tw-gradient-to-position)}.to-emerald-400{--tw-gradient-to:#34d399 var(--tw-gradient-to-position)}.p-0\.5{padding:0.125rem}.p-1{padding:0.25rem}.p-1\.5{padding:0.375rem}.p-2{padding:0.5rem}.p-3{padding:0.75rem}.p-3\.5{padding:0.875rem}.p-4{padding:1rem}.p-5{padding:1.25rem}.px-1{padding-left:0.25rem;padding-right:0.25rem}.px-1\.5{padding-left:0.375rem;padding-right:0.375rem}.px-2{padding-left:0.5rem;padding-right:0.5rem}.px-2\.5{padding-left:0.625rem;padding-right:0.625rem}.px-3{padding-left:0.75rem;padding-right:0.75rem}.px-3\.5{padding-left:0.875rem;padding-right:0.875rem}.px-4{padding-left:1rem;padding-right:1rem}.py-0\.5{padding-top:0.125rem;padding-bottom:0.125rem}.py-1{padding-top:0.25rem;padding-bottom:0.25rem}.py-1\.5{padding-top:0.375rem;padding-bottom:0.375rem}.py-2{padding-top:0.5rem;padding-bottom:0.5rem}.py-2\.5{padding-top:0.625rem;padding-bottom:0.625rem}.pr-0\.5{padding-right:0.125rem}.pt-2{padding-top:0.5rem}.pl-2{padding-left:0.5rem}.pr-1{padding-right:0.25rem}.text-left{text-align:left}.text-center{text-align:center}.text-2xl{font-size:1.5rem;line-height:2rem}.text-\[10px\]{font-size:10px}.text-\[11px\]{font-size:11px}.text-base{font-size:1rem;line-height:1.5rem}.text-lg{font-size:1.125rem;line-height:1.75rem}.text-sm{font-size:0.875rem;line-height:1.25rem}.text-xl{font-size:1.25rem;line-height:1.75rem}.text-xs{font-size:0.75rem;line-height:1rem}.font-bold{font-weight:700}.font-medium{font-weight:500}.font-semibold{font-weight:600}.uppercase{text-transform:uppercase}.italic{font-style:italic}.leading-tight{line-height:1.25}.tracking-wider{letter-spacing:0.05em}.text-amber-200{--tw-text-opacity:1;color:rgb(253 230 138 / var(--tw-text-opacity, 1))}.text-amber-300{--tw-text-opacity:1;color:rgb(252 211 77 / var(--tw-text-opacity, 1))}.text-amber-400{--tw-text-opacity:1;color:rgb(251 191 36 / var(--tw-text-opacity, 1))}.text-emerald-300{--tw-text-opacity:1;color:rgb(110 231 183 / var(--tw-text-opacity, 1))}.text-emerald-400{--tw-text-opacity:1;color:rgb(52 211 153 / var(--tw-text-opacity, 1))}.text-indigo-300{--tw-text-opacity:1;color:rgb(165 180 252 / var(--tw-text-opacity, 1))}.text-indigo-400{--tw-text-opacity:1;color:rgb(129 140 248 / var(--tw-text-opacity, 1))}.text-orange-400{--tw-text-opacity:1;color:rgb(251 146 60 / var(--tw-text-opacity, 1))}.text-purple-300{--tw-text-opacity:1;color:rgb(216 180 254 / var(--tw-text-opacity, 1))}.text-purple-400{--tw-text-opacity:1;color:rgb(192 132 252 / var(--tw-text-opacity, 1))}.text-rose-300{--tw-text-opacity:1;color:rgb(253 164 175 / var(--tw-text-opacity, 1))}.text-rose-400{--tw-text-opacity:1;color:rgb(251 113 133 / var(--tw-text-opacity, 1))}.text-sky-300{--tw-text-opacity:1;color:rgb(125 211 252 / var(--tw-text-opacity, 1))}.text-sky-400{--tw-text-opacity:1;color:rgb(56 189 248 / var(--tw-text-opacity, 1))}.text-slate-100{--tw-text-opacity:1;color:rgb(241 245 249 / var(--tw-text-opacity, 1))}.text-slate-200{--tw-text-opacity:1;color:rgb(226 232 240 / var(--tw-text-opacity, 1))}.text-slate-300{--tw-text-opacity:1;color:rgb(203 213 225 / var(--tw-text-opacity, 1))}.text-slate-400{--tw-text-opacity:1;color:rgb(148 163 184 / var(--tw-text-opacity, 1))}.text-slate-500{--tw-text-opacity:1;color:rgb(100 116 139 / var(--tw-text-opacity, 1))}.text-slate-950{--tw-text-opacity:1;color:rgb(11 17 32 / var(--tw-text-opacity, 1))}.text-white{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.text-indigo-200{--tw-text-opacity:1;color:rgb(199 210 254 / var(--tw-text-opacity, 1))}.opacity-0{opacity:0}.opacity-80{opacity:0.8}.opacity-75{opacity:0.75}.shadow-2xl{--tw-shadow:0 25px 50px -12px rgb(0 0 0 / 0.25);--tw-shadow-colored:0 25px 50px -12px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-lg{--tw-shadow:0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 10px 15px -3px var(--tw-shadow-color), 0 4px 6px -4px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-md{--tw-shadow:0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 4px 6px -1px var(--tw-shadow-color), 0 2px 4px -2px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-xl{--tw-shadow:0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 20px 25px -5px var(--tw-shadow-color), 0 8px 10px -6px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-blue-950\/50{--tw-shadow-color:rgb(23 37 84 / 0.5);--tw-shadow:var(--tw-shadow-colored)}.shadow-emerald-950\/60{--tw-shadow-color:rgb(2 44 34 / 0.6);--tw-shadow:var(--tw-shadow-colored)}.shadow-indigo-950\/60{--tw-shadow-color:rgb(30 27 75 / 0.6);--tw-shadow:var(--tw-shadow-colored)}.ring-1{--tw-ring-offset-shadow:var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow:var(--tw-ring-inset) 0 0 0 calc(1px + var(--tw-ring-offset-width)) var(--tw-ring-color);box-shadow:var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow, 0 0 #0000)}.ring-inset{--tw-ring-inset:inset}.ring-indigo-500{--tw-ring-opacity:1;--tw-ring-color:rgb(99 102 241 / var(--tw-ring-opacity, 1))}.backdrop-blur-md{--tw-backdrop-blur:blur(12px);-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.backdrop-blur-sm{--tw-backdrop-blur:blur(4px);-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.transition{transition-property:color, background-color, border-color, fill, stroke, opacity, box-shadow, transform, filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.transition-all{transition-property:all;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.duration-150{transition-duration:150ms}.duration-300{transition-duration:300ms}.hover\:border-slate-700:hover{--tw-border-opacity:1;border-color:rgb(51 65 85 / var(--tw-border-opacity, 1))}.hover\:bg-amber-400:hover{--tw-bg-opacity:1;background-color:rgb(251 191 36 / var(--tw-bg-opacity, 1))}.hover\:bg-emerald-500:hover{--tw-bg-opacity:1;background-color:rgb(16 185 129 / var(--tw-bg-opacity, 1))}.hover\:bg-emerald-500\/25:hover{background-color:rgb(16 185 129 / 0.25)}.hover\:bg-emerald-600:hover{--tw-bg-opacity:1;background-color:rgb(5 150 105 / var(--tw-bg-opacity, 1))}.hover\:bg-emerald-600\/35:hover{background-color:rgb(5 150 105 / 0.35)}.hover\:bg-emerald-900\/60:hover{background-color:rgb(6 78 59 / 0.6)}.hover\:bg-indigo-500:hover{--tw-bg-opacity:1;background-color:rgb(99 102 241 / var(--tw-bg-opacity, 1))}.hover\:bg-rose-600\/35:hover{background-color:rgb(225 29 72 / 0.35)}.hover\:bg-rose-900\/60:hover{background-color:rgb(136 19 55 / 0.6)}.hover\:bg-rose-950\/60:hover{background-color:rgb(76 5 25 / 0.6)}.hover\:bg-sky-500:hover{--tw-bg-opacity:1;background-color:rgb(14 165 233 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-700:hover{--tw-bg-opacity:1;background-color:rgb(51 65 85 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-800:hover{--tw-bg-opacity:1;background-color:rgb(30 41 59 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-950:hover{--tw-bg-opacity:1;background-color:rgb(11 17 32 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-900\/60:hover{background-color:rgb(15 23 42 / 0.6)}.hover\:from-sky-500:hover{--tw-gradient-from:#0ea5e9 var(--tw-gradient-from-position);--tw-gradient-to:rgb(14 165 233 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.hover\:to-blue-500:hover{--tw-gradient-to:#3b82f6 var(--tw-gradient-to-position)}.hover\:text-emerald-300:hover{--tw-text-opacity:1;color:rgb(110 231 183 / var(--tw-text-opacity, 1))}.hover\:text-rose-300:hover{--tw-text-opacity:1;color:rgb(253 164 175 / var(--tw-text-opacity, 1))}.hover\:text-sky-300:hover{--tw-text-opacity:1;color:rgb(125 211 252 / var(--tw-text-opacity, 1))}.hover\:text-slate-200:hover{--tw-text-opacity:1;color:rgb(226 232 240 / var(--tw-text-opacity, 1))}.hover\:text-white:hover{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.hover\:text-rose-400:hover{--tw-text-opacity:1;color:rgb(251 113 133 / var(--tw-text-opacity, 1))}.hover\:text-sky-400:hover{--tw-text-opacity:1;color:rgb(56 189 248 / var(--tw-text-opacity, 1))}.focus\:border-emerald-500:focus{--tw-border-opacity:1;border-color:rgb(16 185 129 / var(--tw-border-opacity, 1))}.focus\:border-indigo-500:focus{--tw-border-opacity:1;border-color:rgb(99 102 241 / var(--tw-border-opacity, 1))}.focus\:border-sky-500:focus{--tw-border-opacity:1;border-color:rgb(14 165 233 / var(--tw-border-opacity, 1))}.focus\:outline-none:focus{outline:2px solid transparent;outline-offset:2px}.active\:scale-95:active{--tw-scale-x:.95;--tw-scale-y:.95;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.active\:scale-\[0\.99\]:active{--tw-scale-x:0.99;--tw-scale-y:0.99;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.active\:scale-90:active{--tw-scale-x:.9;--tw-scale-y:.9;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.disabled\:opacity-30:disabled{opacity:0.3}@media (min-width: 640px){.sm\:inline-block{display:inline-block}.sm\:h-\[52vh\]{height:52vh}.sm\:p-4{padding:1rem}.sm\:text-base{font-size:1rem;line-height:1.5rem}.sm\:text-sm{font-size:0.875rem;line-height:1.25rem}}@media (min-width: 1024px){.lg\:h-screen{height:100vh}.lg\:h-full{height:100%}.lg\:w-1\/2{width:50%}.lg\:flex-row{flex-direction:row}.lg\:overflow-hidden{overflow:hidden}.lg\:border-b-0{border-bottom-width:0px}.lg\:border-r{border-right-width:1px}}</style><style id="adminKilidi">
+html:not(.admin) #saveEmbeddedHtmlBtn,
+html:not(.admin) #exportDataBtn,
+html:not(.admin) #openAddPersonModalBtn,
+html:not(.admin) #openRosterModalBtn,
+html:not(.admin) #toggleDrawRouteModeBtn,
+html:not(.admin) #toggleAddStopModeBtn,
+html:not(.admin) #undoCustomRouteBtn,
+html:not(.admin) #clearCustomRouteBtn,
+html:not(.admin) #capacityDecBtn,
+html:not(.admin) #capacityIncBtn,
+html:not(.admin) #loadSamplePeopleBtn,
+html:not(.admin) #loadSampleStopsBtn,
+html:not(.admin) #clearAllStopsBtn,
+html:not(.admin) [onclick^="deletePerson("],
+html:not(.admin) [onclick^="deleteStop("],
+html:not(.admin) [onclick^="editStopName("],
+html:not(.admin) [onclick^="moveStop("],
+html:not(.admin) [onclick^="openEditPersonModal("],
+html:not(.admin) [onclick^="toggleStopInCurrentShift("] { display: none !important; }
+</style>
+<style id="haritaDugmeleri">#map .leaflet-bottom { bottom: 68px; }</style>
+<style id="izleyiciGorunumu">
+html:not(.admin) #stopsListContainer [data-pas] { display: none; }
+.space-y-1:has(> div > #progressBar) { display: none; } /* sefer ilerlemesi */
+</style>
+<style id="ornekIsimKapali">#loadSamplePeopleBtn { display: none !important; }</style>
+<style id="katmanDugmesi">
+#map .leaflet-control-layers { background: rgba(15,23,42,.95); color: #f1f5f9; border: 1px solid #475569; border-radius: 16px; box-shadow: 0 12px 28px rgba(0,0,0,.35); overflow: hidden; }
+#map .leaflet-control-layers-toggle { width: 44px; height: 44px; background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%237dd3fc%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12%203%202%208l10%205%2010-5z%22/%3E%3Cpath%20d%3D%22m2%2012.5%2010%205%2010-5%22/%3E%3Cpath%20d%3D%22m2%2017%2010%205%2010-5%22/%3E%3C/svg%3E"); background-size: 22px; }
+#map .leaflet-control-layers-expanded { padding: 10px 14px; font: 700 12px/1.4 inherit; }
+#map .leaflet-control-layers label { padding: 5px 0; cursor: pointer; }
+#map .leaflet-control-layers-selector { accent-color: #0ea5e9; margin-right: 6px; }
+html.acik #map .leaflet-control-layers { background: #fff; color: #111827; border-color: #d1d5db; }
+html.acik #map .leaflet-control-layers-toggle { background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%230369a1%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12%203%202%208l10%205%2010-5z%22/%3E%3Cpath%20d%3D%22m2%2012.5%2010%205%2010-5%22/%3E%3Cpath%20d%3D%22m2%2017%2010%205%2010-5%22/%3E%3C/svg%3E"); }
+</style>
+<style id="yakinlastirmaDugmesi">
+#map .leaflet-control-zoom { border: 1px solid #475569; border-radius: 16px; overflow: hidden; box-shadow: 0 12px 28px rgba(0,0,0,.35); }
+#map .leaflet-control-zoom a { width: 44px; height: 44px; line-height: 44px; background: rgba(15,23,42,.95); color: #7dd3fc; border-color: #334155; }
+#map .leaflet-control-zoom a:hover { background: #1e293b; }
+#map .leaflet-control-zoom a.leaflet-disabled { color: #64748b; }
+html.acik #map .leaflet-control-zoom { border-color: #d1d5db; }
+html.acik #map .leaflet-control-zoom a { background: #fff; color: #0369a1; border-color: #e5e7eb; }
+html.acik #map .leaflet-control-zoom a:hover { background: #f3f4f6; }
+/* arkadan hiçbir şey görünmesin */
+#map .leaflet-control-zoom { background: #0f172a; background-clip: border-box; opacity: 1; }
+#map .leaflet-control-zoom a { background-color: #0f172a; opacity: 1; text-shadow: none; }
+#map .leaflet-control-zoom a:hover { background-color: #1e293b; }
+html.acik #map .leaflet-control-zoom, html.acik #map .leaflet-control-zoom a { background-color: #fff; }
+</style>
+<link href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.2/src/regular/style.css" rel="stylesheet"/><link href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.2/src/bold/style.css" rel="stylesheet"/><link href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.2/src/fill/style.css" rel="stylesheet"/><style id="haritaHizi">body > section * { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }</style>
+</head>
+<body class="min-h-screen lg:h-screen flex flex-col lg:flex-row lg:overflow-hidden bg-slate-950">
+<!-- =====================================================
+         SOL YARI (%50): İNTERAKTİF HARİTA VE DURAK EKLEME
+    ====================================================== -->
+<section class="relative w-full lg:w-1/2 h-[46vh] sm:h-[52vh] lg:h-full border-b lg:border-b-0 lg:border-r border-slate-800/90 flex-shrink-0">
+<div id="map"></div>
+<!-- Üst Sol Bilgi ve Durak Ekleme Modu -->
+<div class="absolute top-3.5 left-3.5 right-3.5 z-[400] flex flex-wrap items-start justify-between gap-2.5 pointer-events-none">
+<div class="pointer-events-auto bg-slate-900/95 backdrop-blur-md border border-slate-700/80 rounded-2xl px-4 py-2.5 shadow-2xl flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400">
+<i class="ph-fill ph-bus text-xl"></i>
+</div>
+<div>
+<h1 class="text-xs sm:text-sm font-bold text-white leading-tight" id="mapTitle">Silivri Kavaklı → Silivri Kınalı Kantar</h1>
+<p class="text-[11px] text-slate-300 mt-0.5" id="mapSubtitle">2. Vardiya (Akşam) • 28.12.2026 • 15:35 → 16:00</p>
+</div>
+</div>
+<div class="flex flex-wrap items-center gap-2 pointer-events-auto">
+<button class="bg-slate-900/95 hover:bg-slate-800 text-slate-100 border border-slate-600 rounded-2xl px-4 py-2.5 text-xs font-bold shadow-2xl backdrop-blur-md flex items-center gap-2 transition active:scale-95" id="toggleDrawRouteModeBtn">
+<i class="ph-bold ph-path text-base text-amber-400"></i>
+<span id="drawRouteModeText">Güzergâh Çiz</span>
+</button>
+<button class="bg-slate-900/95 hover:bg-slate-800 text-slate-100 border border-slate-600 rounded-2xl px-4 py-2.5 text-xs font-bold shadow-2xl backdrop-blur-md flex items-center gap-2 transition active:scale-95" id="toggleAddStopModeBtn">
+<i class="ph-bold ph-map-pin-plus text-base text-emerald-400" id="addStopModeIcon"></i>
+<span id="addStopModeText">Haritadan Durak Ekle</span>
+</button>
+</div>
+</div>
+<!-- Ekleme Modu Aktif Uyarısı -->
+<div class="absolute top-20 left-1/2 -translate-x-1/2 z-[400] bg-emerald-600/95 text-white text-xs font-bold px-4 py-2 rounded-full shadow-2xl border border-emerald-300/60 flex items-center gap-2 hidden" id="addModeBanner">
+<i class="ph-fill ph-cursor-click text-sm"></i>
+            Yeni durak eklemek için haritada istediğiniz noktaya tıklayın
+        </div>
+<!-- Güzergâh Çizim Modu Aktif Uyarısı -->
+<div class="hidden absolute top-20 left-1/2 -translate-x-1/2 z-[400] bg-amber-600/95 text-white text-xs font-bold px-4 py-2 rounded-full shadow-2xl border border-amber-300/60 flex items-center gap-2 whitespace-nowrap" id="drawRouteBanner">
+<i class="ph-fill ph-path text-sm"></i>
+            Özel güzergâh noktaları eklemek için haritaya tıklayın
+            <button class="ml-1 bg-slate-950/70 hover:bg-slate-950 text-white px-2.5 py-0.5 rounded-full text-[11px] font-bold transition flex items-center gap-1" id="undoCustomRouteBtn">
+<i class="ph-bold ph-arrow-u-up-left"></i> Geri Al
+            </button>
+<button class="bg-slate-950/70 hover:bg-slate-950 text-amber-200 px-2.5 py-0.5 rounded-full text-[11px] font-bold transition" id="clearCustomRouteBtn">Otomatik Yola Dön</button>
+</div>
+<!-- Alt Sol Harita Hızlı Araçları -->
+<div class="absolute bottom-4 left-3.5 right-3.5 z-[400] flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+<div class="flex items-center gap-2 pointer-events-auto">
+<button class="bg-slate-900/95 hover:bg-slate-800 text-slate-100 border border-slate-600 rounded-xl px-3.5 py-2 text-xs font-bold shadow-xl backdrop-blur-md flex items-center gap-1.5 transition active:scale-95" id="fitRouteBtn">
+<i class="ph-bold ph-arrows-out-cardinal text-sm text-sky-400"></i>
+                    Güzergâha Sığdır
+                </button>
+<button class="bg-slate-900/95 hover:bg-slate-800 text-slate-100 border border-slate-600 rounded-xl px-3.5 py-2 text-xs font-bold shadow-xl backdrop-blur-md flex items-center gap-1.5 transition active:scale-95" id="toggleFollowBtn">
+<i class="ph-bold ph-crosshair text-sm text-amber-400"></i>
+                    Takip: <span class="font-bold text-emerald-400" id="followStatus">Açık</span>
+</button>
+</div>
+</div>
+</section>
+<!-- =====================================================
+         SAĞ YARI (%50): KONTROL PANELİ, PERSONEL & DURAKLAR
+    ====================================================== -->
+<aside class="w-full lg:w-1/2 flex-1 lg:h-full flex flex-col bg-slate-950 overflow-hidden">
+<!-- Sabit Üst Kontrol Alanı -->
+<div class="p-4 border-b border-slate-800 bg-slate-900/90 space-y-3 flex-shrink-0">
+<!-- Satır 1: Tarih Seçici & Ana Aksiyonlar -->
+<div class="flex flex-wrap items-center justify-between gap-2.5">
+<div class="flex items-center gap-2 bg-slate-950 border border-slate-800 rounded-xl px-3 py-1.5">
+<i class="ph-fill ph-calendar-blank text-indigo-400 text-base"></i>
+<input class="bg-transparent text-xs font-bold text-white focus:outline-none" id="activeDatePicker" type="date"/>
+<span class="hidden sm:inline-block text-[11px] font-semibold px-2 py-0.5 rounded-md bg-indigo-500/15 text-indigo-300 border border-indigo-500/30" id="activeDateBadge">4 Kişi</span>
+</div>
+<div class="flex flex-wrap items-center gap-2">
+<button class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs px-3.5 py-2 rounded-xl shadow-md shadow-emerald-950/60 flex items-center gap-1.5 transition active:scale-95" id="saveEmbeddedHtmlBtn" title="Girdiğiniz personelleri, durakları ve güzergâhı içine gömülü yeni HTML dosyası olarak indir">
+<i class="ph-bold ph-floppy-disk text-sm"></i>
+                        Kaydet
+                    </button>
+<button class="bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 font-bold text-xs px-3 py-2 rounded-xl flex items-center gap-1.5 transition active:scale-95" id="exportDataBtn" title="Uygulamanın verilerle birlikte yedeğini indir">
+<i class="ph-bold ph-download-simple"></i> Yedek İndir
+</button>
+<button class="hidden bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 font-bold text-xs px-3 py-2 rounded-xl flex items-center gap-1.5 transition active:scale-95" id="importDataBtn" title="Daha önce indirdiğiniz yedeği yükle">
+<i class="ph-bold ph-upload-simple text-sm"></i>
+                        Yedek Yükle
+                    </button>
+<input accept=".json,application/json" class="hidden" id="importDataInput" type="file"/>
+<button class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs px-3.5 py-2 rounded-xl shadow-md shadow-emerald-950/60 flex items-center gap-1.5 transition active:scale-95" id="openAddPersonModalBtn">
+<i class="ph-bold ph-user-plus text-sm"></i>
+                        + Personel Ekle
+                    </button>
+<button class="bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs px-3.5 py-2 rounded-xl shadow-md shadow-indigo-950/60 flex items-center gap-1.5 transition active:scale-95" id="openRosterModalBtn">
+<i class="ph-bold ph-calendar-check text-sm"></i>
+                        Aylık Çizelge
+                    </button>
+</div>
+</div>
+<!-- Satır 2: 3 Vardiya Sekmesi -->
+<div class="grid grid-cols-3 gap-2 p-1 bg-slate-950 rounded-2xl border border-slate-800">
+<button class="shift-tab rounded-xl py-2 px-2 text-center transition flex flex-col items-center justify-center gap-0.5 text-slate-400 hover:text-slate-200 border border-transparent" data-shift="shift1">
+<span class="text-xs font-bold flex items-center gap-1"><i class="ph-fill ph-sun text-amber-400"></i> 1. Vardiya</span>
+<span class="text-[10px] opacity-80">08:00 - 16:00</span>
+</button>
+<button class="shift-tab rounded-xl py-2 px-2 text-center transition flex flex-col items-center justify-center gap-0.5 bg-sky-500/20 text-sky-300 border border-sky-500/40" data-shift="shift2">
+<span class="text-xs font-bold flex items-center gap-1"><i class="ph-fill ph-sun-horizon text-orange-400"></i> 2. Vardiya</span>
+<span class="text-[10px] opacity-80">16:00 - 00:00</span>
+</button>
+<button class="shift-tab rounded-xl py-2 px-2 text-center transition flex flex-col items-center justify-center gap-0.5 text-slate-400 hover:text-slate-200 border border-transparent" data-shift="shift3">
+<span class="text-xs font-bold flex items-center gap-1"><i class="ph-fill ph-moon-stars text-indigo-400"></i> 3. Vardiya</span>
+<span class="text-[10px] opacity-80">00:00 - 08:00</span>
+</button>
+</div>
+<!-- Satır 3: Kompak Animasyon & Kapasite Çubuğu -->
+<div class="flex flex-wrap items-center justify-between gap-2">
+<div class="flex items-center gap-1.5">
+<button class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs px-3.5 py-2 rounded-xl flex items-center gap-1.5 transition active:scale-95" id="playPauseBtn">
+<i class="ph-fill ph-play text-sm" id="playPauseIcon"></i>
+<span id="playPauseText">Tekrar Başlat</span>
+</button>
+<button class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs px-3 py-2 rounded-xl border border-slate-700 flex items-center gap-1 transition active:scale-95" id="resetBtn">
+<i class="ph ph-arrow-counter-clockwise text-sm"></i>
+                        Sıfırla
+                    </button>
+<div class="flex items-center bg-slate-950 p-0.5 rounded-xl border border-slate-800">
+<button class="speed-btn px-2 py-1 rounded-lg text-[11px] font-bold bg-sky-500/20 text-sky-300 border border-sky-500/30 transition" data-speed="1">1x</button>
+<button class="speed-btn px-2 py-1 rounded-lg text-[11px] font-bold text-slate-400 hover:text-white border border-transparent transition" data-speed="2">2x</button>
+<button class="speed-btn px-2 py-1 rounded-lg text-[11px] font-bold text-slate-400 hover:text-white border border-transparent transition" data-speed="4">4x</button>
+</div>
+</div>
+<!-- Kapasite Stepper (- / +) -->
+<div class="flex items-center gap-1.5 bg-slate-950 border border-slate-800 rounded-xl px-2 py-1">
+<button class="w-6 h-6 rounded-lg bg-slate-800 hover:bg-rose-900/60 text-slate-200 hover:text-rose-300 flex items-center justify-center transition active:scale-95" id="capacityDecBtn" title="Kapasiteyi Azalt">
+<i class="ph-bold ph-minus text-xs"></i>
+</button>
+<span class="text-[11px] font-semibold text-slate-300 px-1" id="capacityLabel">Hedef: 8</span>
+<button class="w-6 h-6 rounded-lg bg-slate-800 hover:bg-emerald-900/60 text-slate-200 hover:text-emerald-300 flex items-center justify-center transition active:scale-95" id="capacityIncBtn" title="Kapasiteyi Artır">
+<i class="ph-bold ph-plus text-xs"></i>
+</button>
+<span class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-slate-900 text-sky-300 border border-slate-700 ml-0.5" id="shiftTargetBadge">4 / 8</span>
+</div>
+</div>
+<!-- İnce İlerleme Çubuğu -->
+<div class="space-y-1">
+<div class="flex justify-between text-[11px] text-slate-400">
+<span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-amber-400" id="liveDot"></span> Sefer İlerlemesi</span>
+<span class="font-bold text-slate-200" id="progressPercent">%100</span>
+</div>
+<div class="w-full h-1.5 bg-slate-950 rounded-full overflow-hidden border border-slate-800">
+<div class="h-full bg-gradient-to-r from-sky-500 via-amber-400 to-emerald-400 rounded-full transition-all duration-150" id="progressBar" style="width: 100%;"></div>
+</div>
+</div>
+</div>
+<!-- Kaydırılabilir İçerik Alanı -->
+<div class="flex-1 overflow-y-auto p-4 space-y-4">
+<!-- Seçili Tarih & Vardiya Personel Listesi -->
+<section class="bg-slate-900/80 border border-slate-800 rounded-2xl p-3.5 space-y-2.5">
+<div class="flex items-center justify-between gap-2 flex-wrap">
+<h2 class="text-xs font-bold uppercase tracking-wider text-slate-200 flex items-center gap-1.5" id="shiftPassengerListTitle"><i class="ph-fill ph-users-three text-emerald-400 text-base"></i> 2. Vardiya (Akşam) — 28.12.2026</h2>
+<button class="text-[11px] font-semibold text-sky-400 hover:text-sky-300 flex items-center gap-1 transition" id="loadSamplePeopleBtn">
+<i class="ph ph-magic-wand"></i> Örnek İsimleri Yükle
+                    </button>
+</div>
+<div class="space-y-1.5 max-h-60 overflow-y-auto pr-0.5" id="shiftPassengerListContainer"></div>
+</section>
+<!-- Duraklar Listesi -->
+<section class="space-y-2.5">
+<div class="flex flex-wrap items-center justify-between gap-2">
+<h2 class="text-xs font-bold uppercase tracking-wider text-slate-200 flex items-center gap-1.5">
+<i class="ph-fill ph-map-pin-line text-sky-400 text-base"></i>
+                        Duraklar
+                    </h2>
+<div class="flex items-center gap-1.5">
+<button class="text-[11px] font-semibold bg-slate-900 hover:bg-slate-800 text-sky-300 border border-slate-700 px-2.5 py-1 rounded-lg transition" id="loadSampleStopsBtn">
+                            Örnek Duraklar
+                        </button>
+<button class="text-[11px] font-semibold bg-slate-900 hover:bg-rose-950/60 text-rose-300 border border-slate-700 px-2.5 py-1 rounded-lg transition" id="clearAllStopsBtn">
+                            Temizle
+                        </button>
+</div>
+</div>
+<div class="space-y-2" id="stopsListContainer"></div>
+</section>
+</div>
+<!-- Sabit Alt Alan: Google Haritalar Güzergâh Butonu -->
+<div class="p-3.5 border-t border-slate-800 bg-slate-900/90 flex-shrink-0">
+<a class="w-full bg-gradient-to-r from-sky-600 to-blue-600 hover:from-sky-500 hover:to-blue-500 text-white font-bold text-xs sm:text-sm py-2.5 px-4 rounded-xl shadow-lg shadow-blue-950/50 flex items-center justify-center gap-2 transition active:scale-[0.99]" href="https://www.google.com/maps/dir/?api=1&amp;origin=41.08264263858775,28.262664377689365&amp;destination=41.0712,28.1158&amp;travelmode=driving&amp;waypoints=41.08863381740869%2C28.249762952327732%7C41.08467547535011%2C28.247119635343555%7C41.15933734054365%2C27.82242000102997" id="googleMapsLink" rel="noopener noreferrer" target="_blank">
+<i class="ph-fill ph-navigation-arrow text-base"></i>
+                Google Haritalar'da Güzergâhı Aç
+                <i class="ph ph-arrow-square-out text-sm opacity-80"></i>
+</a>
+</div>
+</aside>
+<!-- Özel İsim Giriş / Düzenleme Modalı -->
+<div class="fixed inset-0 z-[1200] bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4 hidden" id="nameModal">
+<div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-sm p-5 shadow-2xl space-y-4">
+<h3 class="text-base font-bold text-white" id="modalTitle">Yeni Durak Adı</h3>
+<input class="w-full bg-slate-950 border border-slate-700 focus:border-sky-500 focus:outline-none rounded-xl px-3.5 py-2.5 text-sm text-white" id="modalInput" placeholder="İsim girin..." type="text"/>
+<div class="flex justify-end gap-2">
+<button class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300" id="modalCancelBtn">İptal</button>
+<button class="px-4 py-2 rounded-xl text-xs font-bold bg-sky-600 hover:bg-sky-500 text-white" id="modalSaveBtn">Kaydet</button>
+</div>
+</div>
+</div>
+<!-- Kapsamlı Personel Ekleme / Düzenleme Modalı -->
+<div class="fixed inset-0 z-[1250] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 hidden" id="personModal">
+<div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-md p-5 shadow-2xl space-y-4">
+<div class="flex items-center justify-between">
+<h3 class="text-base font-bold text-white flex items-center gap-2" id="personModalTitle"><i class="ph-fill ph-pencil-simple text-sky-400 text-xl"></i> Personel Bilgilerini Düzenle</h3>
+<button class="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800 transition" id="personModalCloseBtn">
+<i class="ph-bold ph-x text-lg"></i>
+</button>
+</div>
+<form class="space-y-3" id="personModalForm">
+<div>
+<label class="block text-xs font-semibold text-slate-300 mb-1" for="pmName">Personel Adı Soyadı</label>
+<input class="w-full bg-slate-950 border border-slate-700 focus:border-emerald-500 focus:outline-none rounded-xl px-3.5 py-2.5 text-sm text-white" id="pmName" placeholder="Örn: Ahmet Yılmaz" required="" type="text"/>
+</div>
+<div class="grid grid-cols-2 gap-2.5">
+<div>
+<label class="block text-xs font-semibold text-slate-300 mb-1" for="pmShift">Vardiya</label>
+<select class="w-full bg-slate-950 border border-slate-700 focus:border-emerald-500 focus:outline-none rounded-xl px-3 py-2.5 text-xs font-semibold text-white" id="pmShift">
+<option value="shift1">1. Vardiya (08-16)</option>
+<option value="shift2">2. Vardiya (16-00)</option>
+<option value="shift3">3. Vardiya (00-08)</option>
+</select>
+</div>
+<div>
+<label class="block text-xs font-semibold text-slate-300 mb-1" for="pmTime">Durakta Olma Saati</label>
+<input class="w-full bg-slate-950 border border-slate-700 focus:border-emerald-500 focus:outline-none rounded-xl px-3 py-2.5 text-xs font-bold text-amber-400" id="pmTime" required="" type="time" value="07:35"/>
+</div>
+</div>
+<div>
+<label class="block text-xs font-semibold text-slate-300 mb-1" for="pmStop">Bineceği Durak</label>
+<select class="w-full bg-slate-950 border border-slate-700 focus:border-emerald-500 focus:outline-none rounded-xl px-3 py-2.5 text-xs font-semibold text-white" id="pmStop" required=""><option value="stop_kavakli">1. Silivri Kavaklı</option><option value="stop_1798489316051">2. Ortaköy</option><option value="stop_1798489347988">3. Selimpaşa Lojman</option><option value="stop_1798489398229">4. Selimpaşa Işıkllar</option><option value="stop_1798489428991">5. Yalçın Sitesi</option><option value="stop_1798489463135">6. Tuğla Fabrika</option><option value="stop_1798489516864">7. Tır Kontrol</option><option value="stop_1798489550058">8. Balıkçılar</option><option value="stop_1798489582938">9. File Market</option><option value="stop_1798489609323">10. Aliye İlkokul</option><option value="stop_1798489641676">11. Yeni mah File market</option><option value="stop_1798489668317">12. Saral 107</option><option value="stop_1798489691989">13. Halk Ekmek Büfe</option><option value="stop_1798489752407">14. Anadolu Hastane</option><option value="stop_1798489780512">15. Cezaevi Işıklar</option><option value="stop_1798489833865">16. Çorlu merkez</option><option value="stop_1798489860121">17. Çorlu Lojman</option><option value="stop_1798489888298">18. Çerkezköy</option><option value="stop_1798490205674">19. Kipa</option><option value="stop_kinali">20. Silivri Kınalı Kantar</option></select>
+</div>
+<div class="flex justify-end gap-2 pt-2">
+<button class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300" id="personModalCancelBtn" type="button">İptal</button>
+<button class="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white flex items-center gap-1.5" type="submit">
+<i class="ph-bold ph-check"></i> Kaydet
+                    </button>
+</div>
+</form>
+</div>
+</div>
+<!-- Aylık Vardiya Çizelgesi Modalı -->
+<div class="fixed inset-0 z-[1300] bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-1 hidden" id="rosterModal">
+<div class="bg-slate-900 border border-slate-700 rounded-2xl w-full h-full flex flex-col shadow-2xl overflow-hidden">
+<!-- Modal Üst Başlık & Kontroller -->
+<div class="px-3 py-2 border-b border-slate-800 bg-slate-900/95 flex flex-wrap items-center justify-between gap-2 flex-shrink-0">
+<div class="flex items-center gap-2.5">
+<div class="w-9 h-9 rounded-xl bg-indigo-500/20 border border-indigo-500/40 flex items-center justify-center text-indigo-400">
+<i class="ph-fill ph-calendar-check text-xl"></i>
+</div>
+<div>
+<h3 class="text-sm sm:text-base font-bold text-white leading-tight">Aylık Vardiya Çizelgesi</h3>
+<p class="text-[11px] text-slate-400">Hücreye tıklayarak vardiyayı değiştirin: <b class="text-emerald-400">1</b> (Sabah) → <b class="text-sky-400">2</b> (Akşam) → <b class="text-purple-400">3</b> (Gece) → <b class="text-slate-300">İ</b> (İzinli)</p>
+</div>
+</div>
+<div class="flex flex-wrap items-center gap-2">
+<input class="bg-slate-950 border border-slate-700 focus:border-indigo-500 focus:outline-none rounded-xl px-3 py-1.5 text-xs font-bold text-white" id="rosterMonthInput" type="month"/>
+<button class="bg-emerald-600/20 hover:bg-emerald-600/35 text-emerald-300 border border-emerald-500/40 font-bold text-xs px-3 py-1.5 rounded-xl flex items-center gap-1.5 transition" id="rosterFillDefaultBtn">
+<i class="ph-bold ph-magic-wand text-sm"></i> Varsayılan Doldur
+                    </button>
+<button class="bg-rose-600/20 hover:bg-rose-600/35 text-rose-300 border border-rose-500/40 font-bold text-xs px-3 py-1.5 rounded-xl flex items-center gap-1.5 transition" id="rosterClearMonthBtn">
+<i class="ph-bold ph-trash text-sm"></i> Ayı Temizle
+                    </button>
+<button class="text-slate-400 hover:text-white p-1.5 rounded-xl hover:bg-slate-800 transition" id="rosterModalCloseBtn">
+<i class="ph-bold ph-x text-lg"></i>
+</button>
+</div>
+</div>
+<!-- Yatay Kaydırılabilir Matris Tablo -->
+<div class="flex-1 min-h-0 overflow-hidden p-1 bg-slate-950/60">
+<div class="w-full h-full" id="rosterTableContainer"></div>
+</div>
+<!-- Modal Alt Renk Açıklaması -->
+<div class="px-4 py-2.5 border-t border-slate-800 bg-slate-900/95 flex flex-wrap items-center justify-between gap-2 text-[11px] flex-shrink-0">
+<div class="flex flex-wrap items-center gap-3">
+<span class="flex items-center gap-1.5"><span class="w-5 h-5 rounded-md bg-emerald-500/25 border border-emerald-500/50 text-emerald-300 font-bold inline-flex items-center justify-center">1</span> 1. Vardiya (Sabah)</span>
+<span class="flex items-center gap-1.5"><span class="w-5 h-5 rounded-md bg-sky-500/25 border border-sky-500/50 text-sky-300 font-bold inline-flex items-center justify-center">2</span> 2. Vardiya (Akşam)</span>
+<span class="flex items-center gap-1.5"><span class="w-5 h-5 rounded-md bg-purple-500/25 border border-purple-500/50 text-purple-300 font-bold inline-flex items-center justify-center">3</span> 3. Vardiya (Gece)</span>
+<span class="flex items-center gap-1.5"><span class="w-5 h-5 rounded-md bg-slate-800 border border-slate-600 text-slate-400 font-bold inline-flex items-center justify-center">İ</span> İzinli</span>
+</div>
+<span class="text-slate-400">Değişiklikler otomatik olarak tarayıcıya kaydedilir.</span>
+</div>
+</div>
+</div>
+<!-- Özel Bildirim Kutusu -->
+<div class="fixed bottom-5 right-5 z-[1100] pointer-events-none transition-all duration-300 bg-slate-900 border border-slate-700 text-white px-4 py-2.5 rounded-xl shadow-2xl flex items-center gap-2 text-xs sm:text-sm font-medium opacity-0 translate-y-4" id="toast">
+<i class="ph-fill ph-check-circle text-emerald-400 text-lg" id="toastIcon"></i>
+<span id="toastMessage">Duraklar, personeller ve güzergâh HTML içine kaydedildi!</span>
+</div>
+<script>
+        const STORAGE_KEY = 'silivri_servis_takip_v2';
+        const TARGET_PER_SHIFT = 8;
+        const ROSTER_CYCLE = ['1', '2', '3', 'İ'];
+        const BASE_DURATION_MS = 22000;
+
+        // Varsayılan başlangıç uç noktaları
+        const DEFAULT_STOPS = [
+            { id: 'stop_kavakli', name: 'Silivri Kavaklı', lat: 41.0851, lng: 28.3170 },
+            { id: 'stop_kinali', name: 'Silivri Kınalı Kantar', lat: 41.0712, lng: 28.1158 }
+        ];
+
+        const SAMPLE_STOPS = [
+            { id: 'stop_kavakli', name: 'Silivri Kavaklı', lat: 41.0851, lng: 28.3170 },
+            { id: 'stop_merkez', name: 'Silivri Merkez / E-5', lat: 41.0736, lng: 28.2465 },
+            { id: 'stop_degirmenkoy', name: 'Alibey / Değirmenköy Kavşağı', lat: 41.0752, lng: 28.1850 },
+            { id: 'stop_kinali', name: 'Silivri Kınalı Kantar', lat: 41.0712, lng: 28.1158 }
+        ];
+
+        // Uygulama Durumu
+        let state = {
+            stops: [],
+            customRoutePoints: [], // Kullanıcının haritada manuel çizdiği güzergâh noktaları
+            monthlySchedule: {}, // { 'YYYY-MM-DD': { 'emp_key': '1' | '2' | '3' | 'İ' } }
+            shifts: {
+                shift1: { id: 'shift1', label: '1. Vardiya (Sabah)', departure: '07:35', arrival: '08:00', capacity: 8, passengers: {} },
+                shift2: { id: 'shift2', label: '2. Vardiya (Akşam)', departure: '15:35', arrival: '16:00', capacity: 8, passengers: {} },
+                shift3: { id: 'shift3', label: '3. Vardiya (Gece)', departure: '23:35', arrival: '00:00', capacity: 8, passengers: {} }
+            }
+        };
+
+        function getTodayIso() {
+            const now = new Date();
+            const y = now.getFullYear();
+            const m = String(now.getMonth() + 1).padStart(2, '0');
+            const d = String(now.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        let currentDate = getTodayIso();
+        let currentShiftId = 'shift1';
+        let isAddStopMode = false;
+        let isDrawRouteMode = false;
+        let routePathCoords = []; // Haritada çizilen ve animasyonun takip ettiği gerçek yol koordinatları
+        let activeShiftStopIndices = []; // Mevcut vardiyada servisin uğrayacağı durakların ana listedeki indeksleri
+        let isPlaying = false;
+        let speedMultiplier = 1;
+        let followBus = true;
+        let progress = 0;
+        let activeStopIndex = 0;
+        let lastFrameTime = null;
+        let animationFrameId = null;
+
+        let map, busMarker, routePolyline, traveledPolyline;
+        let stopMarkers = [];
+        let customRouteMarkers = [];
+        let modalCallback = null;
+        let editingPersonContext = null;
+
+        // =========================================================
+        // localStorage YÜKLEME / KAYDETME
+        // =========================================================
+        /* __EMBEDDED_STATE_START__ */
+        const EMBEDDED_STATE = {"stops":[{"id":"stop_kavakli","name":"Silivri Kavaklı","lat":41.0851,"lng":28.317},{"id":"stop_1798489316051","name":"Ortaköy","lat":41.100120352134304,"lng":28.3761540055275},{"id":"stop_1798489347988","name":"Selimpaşa Lojman","lat":41.08196130578251,"lng":28.37371721863747},{"id":"stop_1798489398229","name":"Selimpaşa Işıkllar","lat":41.05698467517558,"lng":28.367097526788715},{"id":"stop_1798489428991","name":"Yalçın Sitesi","lat":41.061817351485466,"lng":28.340365290641788},{"id":"stop_1798489463135","name":"Tuğla Fabrika","lat":41.06357175063469,"lng":28.329038321971893},{"id":"stop_1798489516864","name":"Tır Kontrol","lat":41.070366445708515,"lng":28.284631669521332},{"id":"stop_1798489550058","name":"Balıkçılar","lat":41.07639412756455,"lng":28.253504633903507},{"id":"stop_1798489582938","name":"File Market","lat":41.0816034515986,"lng":28.260352313518528},{"id":"stop_1798489609323","name":"Aliye İlkokul","lat":41.08264263858775,"lng":28.262664377689365},{"id":"stop_1798489641676","name":"Yeni mah File market","lat":41.08863381740869,"lng":28.249762952327732},{"id":"stop_1798489668317","name":"Saral 107","lat":41.08467547535011,"lng":28.247119635343555},{"id":"stop_1798489691989","name":"Halk Ekmek Büfe","lat":41.08187032608996,"lng":28.245964944362644},{"id":"stop_1798489752407","name":"Anadolu Hastane","lat":41.08177934627147,"lng":28.224731236696247},{"id":"stop_1798489780512","name":"Cezaevi Işıklar","lat":41.0765386961727,"lng":28.164369463920597},{"id":"stop_1798489833865","name":"Çorlu merkez","lat":41.15933734054365,"lng":27.82242000102997},{"id":"stop_1798489860121","name":"Çorlu Lojman","lat":41.22312496707324,"lng":27.867518663406372},{"id":"stop_1798489888298","name":"Çerkezköy","lat":41.26664843169837,"lng":28.03026303648949},{"id":"stop_1798490205674","name":"Kipa","lat":41.0766650670732,"lng":28.25125023722649},{"id":"stop_kinali","name":"Silivri Kınalı Kantar","lat":41.0712,"lng":28.1158}],"customRoutePoints":[],"monthlySchedule":{"2026-12-28":{"shift1|stop_kavakli|0|Hüseyin Akifoğlu":"İ","shift1|stop_kavakli|1|Hikmet Söylemez":"2","shift1|stop_kavakli|3|Murat Arı":"İ","shift1|stop_kavakli|4|Mehmet Yıldız":"İ","shift1|stop_kavakli|5|Mahmut Nural":"2","shift1|stop_kavakli|6|Yakup Dinç":"2","shift1|stop_kavakli|8|Çağlar Yücel":"İ","shift1|stop_kavakli|9|Hüseyin Şimşek":"3","shift1|stop_kavakli|10|İlhan Kutluğ":"İ","shift1|stop_kavakli|11|Kaşif Kargaoğlu":"İ","shift1|stop_kavakli|12|Arif Demir":"2","shift1|stop_kavakli|16|Alper Turan":"3","shift1|stop_kavakli|17|Emrullah Çetinbaş":"İ","shift1|stop_kavakli|18|Çağlar Tonta":"İ","shift1|stop_kavakli|19|Çıhan Kılıç":"İ","shift1|stop_kavakli|20|Ramazan Kandemir":"İ","shift1|stop_kavakli|21|Özcan Kızıltekin":"3","shift1|stop_kavakli|22|Ferhat Gökçe":"3","shift1|stop_kavakli|24|Arslan Erbiç":"İ","shift1|stop_1798489316051|0|Alper Turan":"3","shift1|stop_1798489347988|0|Murat Arı":"İ","shift1|stop_1798489347988|1|Çağlar Yücel":"İ","shift1|stop_1798489398229|0|Özcan Kızıltekin":"3","shift1|stop_1798489463135|0|Ferhat Gökçe":"3","shift1|stop_1798489550058|0|Çağlar Tonta":"İ","shift1|stop_1798489582938|0|Hüseyin Şimşek":"3","shift1|stop_1798489609323|0|Yakup Dinç":"2","shift1|stop_1798489641676|0|Arif Demir":"2","shift1|stop_1798489641676|1|Emrullah Çetinbaş":"İ","shift1|stop_1798489668317|0|Mahmut Nural":"2","shift1|stop_1798489668317|1|Ramazan Kandemir":"İ","shift1|stop_1798489691989|1|Arslan Erbiç":"İ","shift1|stop_1798489752407|0|Kaşif Kargaoğlu":"İ","shift1|stop_1798489833865|0|Hikmet Söylemez":"2","shift1|stop_1798489860121|0|Mehmet Yıldız":"İ","shift1|stop_1798489888298|0|İlhan Kutluğ":"İ","shift1|stop_1798490205674|0|Çıhan Kılıç":"İ","shift1|stop_1798489860121|1|Hüseyin Akifoğlu":"İ"},"2026-12-29":{"shift1|stop_kavakli|0|Hüseyin Akifoğlu":"3","shift1|stop_kavakli|1|Hikmet Söylemez":"2","shift1|stop_kavakli|3|Murat Arı":"İ","shift1|stop_kavakli|4|Mehmet Yıldız":"3","shift1|stop_kavakli|5|Mahmut Nural":"2","shift1|stop_kavakli|6|Yakup Dinç":"2","shift1|stop_kavakli|8|Çağlar Yücel":"İ","shift1|stop_kavakli|9|Hüseyin Şimşek":"İ","shift1|stop_kavakli|10|İlhan Kutluğ":"İ","shift1|stop_kavakli|11|Kaşif Kargaoğlu":"3","shift1|stop_kavakli|12|Arif Demir":"2","shift1|stop_kavakli|16|Alper Turan":"İ","shift1|stop_kavakli|17|Emrullah Çetinbaş":"İ","shift1|stop_kavakli|18|Çağlar Tonta":"İ","shift1|stop_kavakli|19|Çıhan Kılıç":"İ","shift1|stop_kavakli|20|Ramazan Kandemir":"İ","shift1|stop_kavakli|21|Özcan Kızıltekin":"3","shift1|stop_kavakli|22|Ferhat Gökçe":"3","shift1|stop_kavakli|24|Arslan Erbiç":"İ","shift1|stop_1798489316051|0|Alper Turan":"İ","shift1|stop_1798489347988|0|Murat Arı":"İ","shift1|stop_1798489347988|1|Çağlar Yücel":"İ","shift1|stop_1798489398229|0|Özcan Kızıltekin":"3","shift1|stop_1798489463135|0|Ferhat Gökçe":"3","shift1|stop_1798489550058|0|Çağlar Tonta":"İ","shift1|stop_1798489582938|0|Hüseyin Şimşek":"İ","shift1|stop_1798489609323|0|Yakup Dinç":"2","shift1|stop_1798489641676|0|Arif Demir":"2","shift1|stop_1798489641676|1|Emrullah Çetinbaş":"İ","shift1|stop_1798489668317|0|Mahmut Nural":"2","shift1|stop_1798489668317|1|Ramazan Kandemir":"İ","shift1|stop_1798489691989|1|Arslan Erbiç":"İ","shift1|stop_1798489752407|0|Kaşif Kargaoğlu":"3","shift1|stop_1798489833865|0|Hikmet Söylemez":"2","shift1|stop_1798489860121|0|Mehmet Yıldız":"3","shift1|stop_1798489888298|0|İlhan Kutluğ":"İ","shift1|stop_1798490205674|0|Çıhan Kılıç":"İ","shift1|stop_1798489860121|1|Hüseyin Akifoğlu":"3"},"2026-12-30":{"shift1|stop_kavakli|0|Hüseyin Akifoğlu":"3","shift1|stop_kavakli|1|Hikmet Söylemez":"2","shift1|stop_kavakli|2|Nazmi Karakuş":"İ","shift1|stop_kavakli|3|Murat Arı":"İ","shift1|stop_kavakli|4|Mehmet Yıldız":"3","shift1|stop_kavakli|5|Mahmut Nural":"2","shift1|stop_kavakli|6|Yakup Dinç":"2","shift1|stop_kavakli|7|Zafer Onur":"İ","shift1|stop_kavakli|8|Çağlar Yücel":"İ","shift1|stop_kavakli|10|İlhan Kutluğ":"İ","shift1|stop_kavakli|11|Kaşif Kargaoğlu":"3","shift1|stop_kavakli|12|Arif Demir":"2","shift1|stop_kavakli|13|Şener Camcı":"İ","shift1|stop_kavakli|14|Mustafa Ceylan":"İ","shift1|stop_kavakli|15|Nevzat Bozkurt":"İ","shift1|stop_kavakli|19|Çıhan Kılıç":"3","shift1|stop_kavakli|20|Ramazan Kandemir":"3","shift1|stop_kavakli|21|Özcan Kızıltekin":"İ","shift1|stop_kavakli|22|Ferhat Gökçe":"İ","shift1|stop_kavakli|23|Orhan Telli":"İ","shift1|stop_kavakli|24|Arslan Erbiç":"İ","shift1|stop_1798489347988|0|Murat Arı":"İ","shift1|stop_1798489347988|1|Çağlar Yücel":"İ","shift1|stop_1798489347988|2|Nevzat Bozkurt":"İ","shift1|stop_1798489398229|0|Özcan Kızıltekin":"İ","shift1|stop_1798489428991|0|Zafer Onur":"İ","shift1|stop_1798489463135|0|Ferhat Gökçe":"İ","shift1|stop_1798489516864|0|Şener Camcı":"İ","shift1|stop_1798489609323|0|Yakup Dinç":"2","shift1|stop_1798489641676|0|Arif Demir":"2","shift1|stop_1798489668317|0|Mahmut Nural":"2","shift1|stop_1798489668317|1|Ramazan Kandemir":"3","shift1|stop_1798489668317|2|Orhan Telli":"İ","shift1|stop_1798489691989|0|Nazmi Karakuş":"İ","shift1|stop_1798489691989|1|Arslan Erbiç":"İ","shift1|stop_1798489752407|0|Kaşif Kargaoğlu":"3","shift1|stop_1798489780512|0|Mustafa Ceylan":"İ","shift1|stop_1798489833865|0|Hikmet Söylemez":"2","shift1|stop_1798489860121|0|Mehmet Yıldız":"3","shift1|stop_1798489888298|0|İlhan Kutluğ":"İ","shift1|stop_1798489860121|1|Hüseyin Akifoğlu":"3"},"2026-12-31":{"shift1|stop_kavakli|0|Hüseyin Akifoğlu":"İ","shift1|stop_kavakli|1|Hikmet Söylemez":"İ","shift1|stop_kavakli|2|Nazmi Karakuş":"2","shift1|stop_kavakli|3|Murat Arı":"İ","shift1|stop_kavakli|4|Mehmet Yıldız":"3","shift1|stop_kavakli|5|Mahmut Nural":"İ","shift1|stop_kavakli|6|Yakup Dinç":"İ","shift1|stop_kavakli|7|Zafer Onur":"2","shift1|stop_kavakli|8|Çağlar Yücel":"İ","shift1|stop_kavakli|10|İlhan Kutluğ":"3","shift1|stop_kavakli|11|Kaşif Kargaoğlu":"3","shift1|stop_kavakli|12|Arif Demir":"İ","shift1|stop_kavakli|13|Şener Camcı":"2","shift1|stop_kavakli|14|Mustafa Ceylan":"2","shift1|stop_kavakli|15|Nevzat Bozkurt":"2","shift1|stop_kavakli|19|Çıhan Kılıç":"3","shift1|stop_kavakli|20|Ramazan Kandemir":"3","shift1|stop_kavakli|21|Özcan Kızıltekin":"İ","shift1|stop_kavakli|22|Ferhat Gökçe":"İ","shift1|stop_kavakli|23|Orhan Telli":"İ","shift1|stop_kavakli|24|Arslan Erbiç":"İ","shift1|stop_1798489347988|0|Murat Arı":"İ","shift1|stop_1798489347988|1|Çağlar Yücel":"İ","shift1|stop_1798489347988|2|Nevzat Bozkurt":"2","shift1|stop_1798489398229|0|Özcan Kızıltekin":"İ","shift1|stop_1798489428991|0|Zafer Onur":"2","shift1|stop_1798489463135|0|Ferhat Gökçe":"İ","shift1|stop_1798489516864|0|Şener Camcı":"2","shift1|stop_1798489609323|0|Yakup Dinç":"İ","shift1|stop_1798489641676|0|Arif Demir":"İ","shift1|stop_1798489668317|0|Mahmut Nural":"İ","shift1|stop_1798489668317|1|Ramazan Kandemir":"3","shift1|stop_1798489668317|2|Orhan Telli":"İ","shift1|stop_1798489691989|0|Nazmi Karakuş":"2","shift1|stop_1798489691989|1|Arslan Erbiç":"İ","shift1|stop_1798489752407|0|Kaşif Kargaoğlu":"3","shift1|stop_1798489780512|0|Mustafa Ceylan":"2","shift1|stop_1798489833865|0|Hikmet Söylemez":"İ","shift1|stop_1798489860121|0|Mehmet Yıldız":"3","shift1|stop_1798489888298|0|İlhan Kutluğ":"3","shift1|stop_1798489860121|1|Hüseyin Akifoğlu":"İ"}},"shifts":{"shift1":{"id":"shift1","label":"1. Vardiya (Sabah)","departure":"07:35","arrival":"08:00","capacity":8,"passengers":{"stop_kavakli":[],"stop_1798489691989":[{"name":"Nazmi Karakuş","time":"07:35"},{"name":"Arslan Erbiç","time":"07:35"}],"stop_1798489347988":[{"name":"Murat Arı","time":"07:35"},{"name":"Çağlar Yücel","time":"07:35"},{"name":"Nevzat Bozkurt","time":"07:35"}],"stop_1798489860121":[{"name":"Mehmet Yıldız","time":"07:35"},{"name":"Hüseyin Akifoğlu","time":"07:35"}],"stop_1798489668317":[{"name":"Mahmut Nural","time":"07:35"},{"name":"Ramazan Kandemir","time":"07:35"},{"name":"Orhan Telli","time":"07:35"}],"stop_1798489609323":[{"name":"Yakup Dinç","time":"07:35"}],"stop_1798489428991":[{"name":"Zafer Onur","time":"07:35"}],"stop_1798489582938":[{"name":"Hüseyin Şimşek","time":"07:35"}],"stop_1798489888298":[{"name":"İlhan Kutluğ","time":"07:35"}],"stop_1798489752407":[{"name":"Kaşif Kargaoğlu","time":"07:35"}],"stop_1798489641676":[{"name":"Arif Demir","time":"07:35"},{"name":"Emrullah Çetinbaş","time":"07:35"}],"stop_1798489516864":[{"name":"Şener Camcı","time":"07:35"}],"stop_1798489780512":[{"name":"Mustafa Ceylan","time":"07:35"}],"stop_1798489316051":[{"name":"Alper Turan","time":"07:35"}],"stop_1798489550058":[{"name":"Çağlar Tonta","time":"07:35"}],"stop_1798489398229":[{"name":"Özcan Kızıltekin","time":"07:35"}],"stop_1798489463135":[{"name":"Ferhat Gökçe","time":"07:35"}],"stop_1798490205674":[{"name":"Çıhan Kılıç","time":"07:35"}],"stop_1798489833865":[{"name":"Hikmet Söylemez","time":"07:35"}]},"stopOverrides":{"stop_kavakli":true,"stop_kinali":true}},"shift2":{"id":"shift2","label":"2. Vardiya (Akşam)","departure":"15:35","arrival":"16:00","capacity":8,"passengers":{},"stopOverrides":{}},"shift3":{"id":"shift3","label":"3. Vardiya (Gece)","departure":"23:35","arrival":"00:00","capacity":8,"passengers":{},"stopOverrides":{}}}};
+        /* __EMBEDDED_STATE_END__ */
+
+        function normalizePassengerEntry(entry, shift) {
+            if (typeof entry === 'string') {
+                return { name: entry, time: shift.departure || '07:35' };
+            }
+            return { name: entry.name || '', time: entry.time || shift.departure || '07:35' };
+        }
+
+        function applyLoadedData(parsed) {
+            if (!parsed || !Array.isArray(parsed.stops) || !parsed.shifts) return false;
+            if (!parsed.monthlySchedule) parsed.monthlySchedule = {};
+            if (!Array.isArray(parsed.customRoutePoints)) parsed.customRoutePoints = [];
+            Object.values(parsed.shifts).forEach(sh => {
+                if (typeof sh.capacity !== 'number' || sh.capacity < 1) sh.capacity = TARGET_PER_SHIFT;
+                if (!sh.passengers) sh.passengers = {};
+                if (!sh.stopOverrides) sh.stopOverrides = {}; // { [stopId]: true | false }
+                Object.keys(sh.passengers).forEach(stopId => {
+                    sh.passengers[stopId] = (sh.passengers[stopId] || []).map(p => normalizePassengerEntry(p, sh));
+                });
+            });
+            state = parsed;
+            return true;
+        }
+
+        function loadState() {
+            if (document.documentElement.dataset.yedek && applyLoadedData(EMBEDDED_STATE)) return;
+            try {
+                const local = JSON.parse(localStorage.getItem(STORAGE_KEY));
+                if (local && (local.savedAt || 0) > ((EMBEDDED_STATE && EMBEDDED_STATE.savedAt) || 0) && applyLoadedData(local)) return;
+            } catch (e) {
+                console.warn('localStorage okuma hatası:', e);
+            }
+            if (EMBEDDED_STATE && applyLoadedData(EMBEDDED_STATE)) return;
+
+            state.stops = JSON.parse(JSON.stringify(DEFAULT_STOPS));
+        }
+
+        let fileHandle = null;
+
+        function buildHtml() {
+            saveState();
+            const root = document.documentElement.cloneNode(true);
+            const mapEl = root.querySelector('#map'); // çizilmiş harita katmanları dosyaya yazılmasın
+            root.classList.remove('acik'); // tema cihaza özeldir
+            root.classList.remove('admin'); // yetki dosyaya yazılmaz
+            ['stopsListContainer', 'shiftPassengerListContainer', 'rosterTableContainer'].forEach(id => root.querySelector('#' + id).innerHTML = '');
+            mapEl.innerHTML = '';
+            [...mapEl.attributes].forEach(at => { if (at.name !== 'id') mapEl.removeAttribute(at.name); });
+            const html = '<!DOCTYPE html>\n' + root.outerHTML;
+            const start = '/* __EMBEDDED_STATE_' + 'START__ */';
+            const end = '/* __EMBEDDED_STATE_' + 'END__ */';
+            const i = html.indexOf(start), j = html.indexOf(end);
+            if (i < 0 || j <= i) throw new Error('Kayıt alanı yok');
+            const data = JSON.stringify(state).replace(/</g, '\\u003c');
+            return html.slice(0, i + start.length) + `\n        const EMBEDDED_STATE = ${data};\n        ` + html.slice(j);
+        }
+
+        async function saveToFile() {
+            try {
+                if (window.showSaveFilePicker) {
+                    try {
+                        if (!fileHandle) fileHandle = await window.showSaveFilePicker({
+                            suggestedName: 'silivri-servis-takip.html',
+                            types: [{ description: 'HTML', accept: { 'text/html': ['.html'] } }]
+                        });
+                        const out = await fileHandle.createWritable();
+                        await out.write(buildHtml());
+                        await out.close();
+                        window.kaydedildi?.();
+                        return showToast('Veriler dosyaya kaydedildi.');
+                    } catch (err) {
+                        if (err.name === 'AbortError') return;
+                        if (err.name !== 'SecurityError') { fileHandle = null; throw err; }
+                    }
+                }
+                const url = URL.createObjectURL(new Blob([buildHtml()], { type: 'text/html;charset=utf-8' }));
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'silivri-servis-takip.html';
+                a.click();
+                URL.revokeObjectURL(url);
+                window.kaydedildi?.();
+                showToast('Yeni kopya indirildi. Bu tarayıcı dosyanın üzerine yazamıyor.');
+            } catch (err) {
+                showToast('Kaydedilemedi, tekrar deneyin.', true);
+            }
+        }
+
+        function saveState() {
+            state.savedAt = Date.now();
+            if (document.documentElement.dataset.yedek) return;
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            } catch (e) {
+                console.warn('localStorage yazma hatası:', e);
+            }
+        }
+
+        // =========================================================
+        // AYLIK ÇİZELGE & TARİH BAZLI FİLTRELEME
+        // =========================================================
+        function shiftIdToCode(shiftId) {
+            if (shiftId === 'shift1') return '1';
+            if (shiftId === 'shift2') return '2';
+            if (shiftId === 'shift3') return '3';
+            return '1';
+        }
+
+        function getEmpRosterKey(shiftId, stopId, pIdx, name) {
+            return `${shiftId}|${stopId}|${pIdx}|${String(name || '').trim()}`;
+        }
+
+        function getMasterRoster() {
+            const roster = [];
+            ['shift1', 'shift2', 'shift3'].forEach(shiftId => {
+                const sh = state.shifts[shiftId];
+                state.stops.forEach((stop, sIdx) => {
+                    const list = sh.passengers[stop.id] || [];
+                    list.forEach((p, pIdx) => {
+                        const item = normalizePassengerEntry(p, sh);
+                        roster.push({
+                            key: getEmpRosterKey(shiftId, stop.id, pIdx, item.name),
+                            name: item.name,
+                            time: item.time,
+                            stopId: stop.id,
+                            stopName: stop.name,
+                            stopIndex: sIdx,
+                            defaultShiftId: shiftId,
+                            defaultCode: shiftIdToCode(shiftId),
+                            pIdx
+                        });
+                    });
+                });
+            });
+            return roster;
+        }
+
+        // Sıra değişince diğer personellerin gün gün vardiyaları kaybolmasın
+        function rosterSnapshot() {
+            const keys = new Map();
+            Object.entries(state.shifts).forEach(([shiftId, sh]) => Object.entries(sh.passengers).forEach(([stopId, list]) =>
+                list.forEach((p, i) => keys.set(p, getEmpRosterKey(shiftId, stopId, i, p.name)))));
+            return keys;
+        }
+
+        function remapSchedule(before) {
+            const after = rosterSnapshot();
+            Object.values(state.monthlySchedule).forEach(day => {
+                const old = { ...day };
+                before.forEach(key => delete day[key]);
+                after.forEach((key, p) => {
+                    const oldKey = before.get(p);
+                    if (oldKey && old[oldKey] !== undefined) day[key] = old[oldKey];
+                });
+            });
+        }
+
+        // Kişiye özel saat yalnızca kendi vardiyasında geçerli; diğer durumda vardiyanın kalkış saati gösterilir
+        function timeForShift(time, defaultShiftId, shiftId) {
+            const custom = !Object.values(state.shifts).some(sh => sh.departure === time);
+            return custom && defaultShiftId === shiftId ? time : state.shifts[shiftId].departure;
+        }
+
+        function getScheduledCodeForDate(emp, dateStr) {
+            const dayMap = state.monthlySchedule && state.monthlySchedule[dateStr];
+            if (dayMap && dayMap[emp.key] !== undefined) {
+                return dayMap[emp.key];
+            }
+            return emp.defaultCode;
+        }
+
+        function getScheduledPassengersForStop(shiftId, stopId, dateStr) {
+            const targetCode = shiftIdToCode(shiftId);
+            return getAllScheduledPassengersForShift(shiftId, dateStr).filter(emp => emp.stopId === stopId);
+        }
+
+        function getAllScheduledPassengersForShift(shiftId, dateStr) {
+            const targetCode = shiftIdToCode(shiftId);
+            return getMasterRoster().filter(emp => getScheduledCodeForDate(emp, dateStr) === targetCode)
+                .map(emp => ({ ...emp, time: timeForShift(emp.time, emp.defaultShiftId, shiftId) }));
+        }
+
+        // Seçili vardiya ve tarihte servisin uğrayacağı durakların indeksi (örn: [0, 2, 5])
+        function getActiveStopIndicesForShift(shiftId, dateStr) {
+            if (!Array.isArray(state.stops) || state.stops.length === 0) return [];
+            const shift = state.shifts[shiftId];
+            const overrides = (shift && shift.stopOverrides) ? shift.stopOverrides : {};
+            const hasManualOverrides = Object.keys(overrides).some(id => overrides[id] === true || overrides[id] === false);
+
+            if (hasManualOverrides) {
+                const indices = [];
+                state.stops.forEach((stop, idx) => {
+                    const isDest = state.stops.length > 1 && idx === state.stops.length - 1;
+                    if (overrides[stop.id] === true || (overrides[stop.id] === undefined && isDest)) {
+                        indices.push(idx);
+                    }
+                });
+                if (indices.length > 0) return indices;
+            }
+
+            // Otomatik mod: O gün/vardiyada personeli olan duraklar + son varış durağı
+            const indices = [];
+            state.stops.forEach((stop, idx) => {
+                const isDest = state.stops.length > 1 && idx === state.stops.length - 1;
+                const passengersHere = getScheduledPassengersForStop(shiftId, stop.id, dateStr);
+                if (passengersHere.length > 0 || isDest) {
+                    indices.push(idx);
+                }
+            });
+
+            // Hiç personel yoksa tüm durakları sırayla kullan
+            if (indices.length === 0) {
+                return state.stops.map((_, idx) => idx);
+            }
+            return indices;
+        }
+
+        function isStopActiveInCurrentShift(stopId, idx) {
+            return activeShiftStopIndices.includes(idx);
+        }
+
+        function formatTurkishDate(isoDate) {
+            if (!isoDate) return '';
+            const [y, m, d] = isoDate.split('-');
+            return `${d}.${m}.${y}`;
+        }
+
+        // =========================================================
+        // MODAL YARDIMCILARI
+        // =========================================================
+        function openNameModal(title, initialValue, onSave) {
+            document.getElementById('modalTitle').textContent = title;
+            const input = document.getElementById('modalInput');
+            input.value = initialValue || '';
+            modalCallback = onSave;
+            document.getElementById('nameModal').classList.remove('hidden');
+            setTimeout(() => input.focus(), 50);
+        }
+
+        function closeNameModal() {
+            document.getElementById('nameModal').classList.add('hidden');
+            modalCallback = null;
+        }
+
+        function openAddPersonModal() {
+            if (state.stops.length === 0) return showToast('Önce haritadan en az 1 durak ekleyin.', true);
+            editingPersonContext = null;
+            document.getElementById('personModalTitle').innerHTML = `<i class="ph-fill ph-user-plus text-emerald-400 text-xl"></i> Yeni Personel Ekle`;
+            document.getElementById('pmName').value = '';
+            document.getElementById('pmShift').value = currentShiftId;
+            document.getElementById('pmTime').value = state.shifts[currentShiftId].departure || '07:35';
+            renderStopDropdown();
+            document.getElementById('pmStop').value = state.stops[0].id;
+            document.getElementById('personModal').classList.remove('hidden');
+            setTimeout(() => document.getElementById('pmName').focus(), 50);
+        }
+
+        window.openEditPersonModal = (stopId, pIdx, shiftIdOverride) => {
+            const targetShiftId = shiftIdOverride || currentShiftId;
+            const shift = state.shifts[targetShiftId];
+            if (!shift || !shift.passengers[stopId] || !shift.passengers[stopId][pIdx]) return;
+            const item = normalizePassengerEntry(shift.passengers[stopId][pIdx], shift);
+            const emp = getMasterRoster().find(x => x.defaultShiftId === targetShiftId && x.stopId === stopId && x.pIdx === pIdx);
+            const code = emp && getScheduledCodeForDate(emp, currentDate);
+            const shownShiftId = ['1', '2', '3'].includes(code) ? 'shift' + code : targetShiftId;
+            editingPersonContext = { shiftId: targetShiftId, stopId, pIdx, shownShiftId };
+            document.getElementById('personModalTitle').innerHTML = `<i class="ph-fill ph-pencil-simple text-sky-400 text-xl"></i> Personel Bilgilerini Düzenle`;
+            document.getElementById('pmName').value = item.name;
+            document.getElementById('pmShift').value = shownShiftId;
+            document.getElementById('pmTime').value = timeForShift(item.time, targetShiftId, shownShiftId);
+            renderStopDropdown();
+            document.getElementById('pmStop').value = stopId;
+            document.getElementById('personModal').classList.remove('hidden');
+            setTimeout(() => document.getElementById('pmName').focus(), 50);
+        };
+
+        function closePersonModal() {
+            document.getElementById('personModal').classList.add('hidden');
+            editingPersonContext = null;
+        }
+
+        // =========================================================
+        // HARİTA KURULUMU VE GÜNCELLEME
+        // =========================================================
+        function initMap() {
+            if (typeof L === 'undefined') {
+                showToast('Harita kütüphanesi yüklenemedi. İnternet bağlantınızı kontrol edin.', true);
+                return;
+            }
+            map = L.map('map', { zoomControl: false, preferCanvas: true, fadeAnimation: false, wheelDebounceTime: 80 }).setView([41.076, 28.216], 12);
+            L.control.zoom({ position: 'bottomleft' }).addTo(map);
+            map.attributionControl.setPrefix(false); // Leaflet yazısı ve bayrağı gösterilmez // üstteki güzergâh kartıyla çakışmasın
+            // Google Maps Yol ve Uydu Katmanları
+            const googleRoadmap = L.tileLayer('https://mt{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', {
+                subdomains: ['0', '1', '2', '3'],
+                attribution: '&copy; Google Maps',
+                maxZoom: 20,
+                updateWhenZooming: false,
+                keepBuffer: 4
+            });
+            const googleHybrid = L.tileLayer('https://mt{s}.google.com/vt/lyrs=y&x={x}&y={y}&z={z}', {
+                subdomains: ['0', '1', '2', '3'],
+                attribution: '&copy; Google Maps',
+                maxZoom: 20,
+                updateWhenZooming: false,
+                keepBuffer: 4
+            });
+            googleRoadmap.addTo(map);
+            let resizeFrame = 0; // boyut değişirken harita kare başına en fazla bir kez güncellenir
+            new ResizeObserver(() => { cancelAnimationFrame(resizeFrame); resizeFrame = requestAnimationFrame(() => map.invalidateSize({ pan: false })); }).observe(document.getElementById('map'));
+            L.control.layers({ 'Google Harita': googleRoadmap, 'Google Uydu': googleHybrid }, null, { position: 'bottomright' }).addTo(map);
+
+            routePolyline = L.polyline([], { color: '#2563eb', weight: 5, opacity: 0.78 }).addTo(map);
+            traveledPolyline = L.polyline([], { color: '#f59e0b', weight: 6, opacity: 0.95 }).addTo(map);
+
+            const busIcon = L.divIcon({
+                className: 'custom-bus-icon',
+                html: `<div class="bus-marker"><i class="ph-fill ph-bus text-2xl"></i></div>`,
+                iconSize: [44, 44], iconAnchor: [22, 22]
+            });
+            busMarker = L.marker([41.0851, 28.3170], { icon: busIcon, zIndexOffset: 1000 }).addTo(map);
+
+            // Haritaya tıklayınca yeni durak ekleme veya özel güzergâh çizme
+            map.on('click', (e) => {
+                const { lat, lng } = e.latlng;
+                if (isDrawRouteMode) {
+                    state.customRoutePoints.push([lat, lng]);
+                    saveState();
+                    renderCustomRoutePoints();
+                    updateRoadRoute();
+                    return;
+                }
+                if (!isAddStopMode) return;
+                const suggestedName = `Yeni Durak ${state.stops.length + 1}`;
+                openNameModal('Yeni Durak Adı', suggestedName, (name) => {
+                    const clean = name.trim() || suggestedName;
+                    const newStop = { id: 'stop_' + Date.now(), name: clean, lat, lng };
+                    if (state.stops.length >= 2) {
+                        state.stops.splice(state.stops.length - 1, 0, newStop);
+                    } else {
+                        state.stops.push(newStop);
+                    }
+                    saveState();
+                    syncAll();
+                    showToast(`"${clean}" durağı eklendi.`);
+                });
+            });
+
+            syncAll();
+            fitRouteBounds();
+            setTimeout(() => map.invalidateSize(), 200);
+        }
+
+        function renderCustomRoutePoints() {
+            if (!map) return;
+            customRouteMarkers.forEach(m => map.removeLayer(m));
+            customRouteMarkers = [];
+            (state.customRoutePoints || []).forEach((pt, idx) => {
+                const m = L.circleMarker(pt, {
+                    radius: 8, color: '#ffffff', weight: 2, fillColor: '#f59e0b', fillOpacity: 1
+                }).addTo(map);
+                m.bindTooltip(`Güzergâh Noktası ${idx + 1} (Silmek için tıkla)`);
+                m.on('click', (ev) => {
+                    L.DomEvent.stopPropagation(ev);
+                    state.customRoutePoints.splice(idx, 1);
+                    saveState();
+                    renderCustomRoutePoints();
+                    updateRoadRoute();
+                    showToast(`Güzergâh noktası ${idx + 1} silindi.`);
+                });
+                customRouteMarkers.push(m);
+            });
+        }
+
+        const routeCache = new Map();
+
+        async function updateRoadRoute() {
+            if (!map) return;
+            activeShiftStopIndices = getActiveStopIndicesForShift(currentShiftId, currentDate);
+            const shiftStops = activeShiftStopIndices.map(idx => state.stops[idx]).filter(Boolean);
+
+            // Eğer kullanıcı özel güzergâh noktaları çizdiyse onları kullan, aksi halde bu vardiyadaki aktif durakları kullan
+            const hasCustom = Array.isArray(state.customRoutePoints) && state.customRoutePoints.length >= 2;
+            const waypoints = hasCustom
+                ? state.customRoutePoints
+                : shiftStops.map(s => [s.lat, s.lng]);
+
+            if (waypoints.length < 2) {
+                routePathCoords = waypoints;
+                routePolyline.setLatLngs(waypoints);
+                return;
+            }
+
+            const coordsStr = waypoints.map(p => `${p[1]},${p[0]}`).join(';');
+            if (routeCache.has(coordsStr)) {
+                routePathCoords = routeCache.get(coordsStr);
+                routePolyline.setLatLngs(routePathCoords);
+                return;
+            }
+            try {
+                const res = await fetch(`https://router.project-osrm.org/route/v1/driving/${coordsStr}?overview=full&geometries=geojson`);
+                if (!res.ok) throw new Error('Rota servisi yanıt vermedi');
+                const data = await res.json();
+                if (data.routes && data.routes[0] && data.routes[0].geometry) {
+                    routePathCoords = data.routes[0].geometry.coordinates.map(c => [c[1], c[0]]);
+                    routeCache.set(coordsStr, routePathCoords);
+                    routePolyline.setLatLngs(routePathCoords);
+                    return;
+                }
+            } catch (err) {
+                console.warn('Karayolu rotası alınamadı, çizilen noktalar kullanılıyor:', err);
+            }
+            routePathCoords = waypoints;
+            routePolyline.setLatLngs(waypoints);
+        }
+
+        function createStopIcon(index, isActive, isDest, isInShift = true) {
+            const destClass = isDest ? 'destination' : '';
+            const activeClass = isActive ? 'active' : '';
+            const inactiveClass = (!isInShift && !isDest) ? 'inactive-shift' : '';
+            const pulseHtml = isActive ? `<div class="stop-pulse ${destClass}"></div>` : '';
+            const label = isDest ? '<i class="ph-fill ph-flag-checkered text-base"></i>' : (index + 1);
+            return L.divIcon({
+                className: 'custom-stop-icon',
+                html: `<div class="stop-marker-container">${pulseHtml}<div class="stop-pin ${destClass} ${inactiveClass} ${activeClass}">${label}</div></div>`,
+                iconSize: [40, 40], iconAnchor: [20, 20], popupAnchor: [0, -18]
+            });
+        }
+
+        function renderMapMarkersAndRoute() {
+            if (!map) return;
+            stopMarkers.forEach(m => map.removeLayer(m));
+            stopMarkers = [];
+            activeShiftStopIndices = getActiveStopIndicesForShift(currentShiftId, currentDate);
+
+            if (state.stops.length === 0) {
+                routePolyline.setLatLngs([]);
+                traveledPolyline.setLatLngs([]);
+                busMarker.setOpacity(0);
+                return;
+            }
+            busMarker.setOpacity(1);
+
+            state.stops.forEach((stop, idx) => {
+                const isDest = state.stops.length > 1 && idx === state.stops.length - 1;
+                const isInShift = activeShiftStopIndices.includes(idx);
+                const marker = L.marker([stop.lat, stop.lng], {
+                    draggable: document.documentElement.classList.contains('admin') && isInShift, // yalnızca aktif duraklar sürüklenir
+                    icon: createStopIcon(idx, idx === activeStopIndex, isDest, isInShift)
+                });
+                // Pas geçilen duraklar haritada yalnızca yöneticiye görünür
+                if (isInShift || document.documentElement.classList.contains('admin')) marker.addTo(map);
+
+                marker.on('click', () => openStopPopup(idx));
+                marker.on('dragend', (ev) => {
+                    const pos = ev.target.getLatLng();
+                    state.stops[idx].lat = pos.lat;
+                    state.stops[idx].lng = pos.lng;
+                    saveState();
+                    updateRoadRoute();
+                    updateLiveStatusUI();
+                    updateGoogleMapsLink();
+                    const firstShiftStopIdx = activeShiftStopIndices[0] ?? 0;
+                    if (progress === 0 && idx === firstShiftStopIdx) busMarker.setLatLng([pos.lat, pos.lng]);
+                    showToast(`${stop.name} konumu güncellendi.`);
+                });
+                stopMarkers.push(marker);
+            });
+
+            renderCustomRoutePoints();
+            updateRoadRoute();
+
+            const firstShiftStop = state.stops[activeShiftStopIndices[0]] || state.stops[0];
+            if (progress === 0 && firstShiftStop) {
+                busMarker.setLatLng([firstShiftStop.lat, firstShiftStop.lng]);
+                traveledPolyline.setLatLngs([[firstShiftStop.lat, firstShiftStop.lng]]);
+            }
+        }
+
+        function fitRouteBounds() {
+            if (!map || state.stops.length === 0) return;
+            const shiftStops = activeShiftStopIndices.map(idx => state.stops[idx]).filter(Boolean);
+            const targetStops = shiftStops.length > 0 ? shiftStops : state.stops;
+            if (targetStops.length === 1) {
+                map.setView([targetStops[0].lat, targetStops[0].lng], 14);
+                return;
+            }
+            const bounds = L.latLngBounds(targetStops.map(s => [s.lat, s.lng]));
+            map.fitBounds(bounds, { padding: [55, 55] });
+        }
+
+        function openStopPopup(index) {
+            if (!map) return;
+            const stop = state.stops[index];
+            if (!stop || !stopMarkers[index]) return;
+            const boardingList = getScheduledPassengersForStop(currentShiftId, stop.id, currentDate);
+            const isDest = state.stops.length > 1 && index === state.stops.length - 1;
+
+            let html = `<div class="min-w-[210px] space-y-2 p-1">
+                <div class="text-[11px] font-bold uppercase ${isDest ? 'text-emerald-400' : 'text-sky-400'}">
+                    ${isDest ? 'Varış Noktası' : `${index + 1}. Durak`} • ${formatTurkishDate(currentDate)}
+                </div>
+                <div class="text-sm font-bold text-white">${escapeHtml(stop.name)}</div>`;
+
+            if (boardingList.length > 0) {
+                html += `<div class="text-[11px] text-slate-400">Binenler (${boardingList.length}):</div>
+                <div class="flex flex-col gap-1">${boardingList.map(item => `
+                    <div class="text-xs bg-slate-800 border border-slate-700 px-2.5 py-1 rounded-lg flex items-center justify-between gap-2">
+                        <span class="font-medium text-white">${escapeHtml(item.name)}</span>
+                        <span class="text-[11px] font-bold text-amber-400 whitespace-nowrap">${escapeHtml(item.time)}</span>
+                    </div>`).join('')}</div>`;
+            } else {
+                html += `<div class="text-xs text-slate-400 italic">${isDest ? 'Son durak' : 'Bu tarihte binen personel yok.'}</div>`;
+            }
+            html += `</div>`;
+            stopMarkers[index].bindPopup(html).openPopup();
+        }
+
+        // =========================================================
+        // YARDIMCI FONKSİYONLAR
+        // =========================================================
+        function escapeHtml(str) {
+            return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+        }
+
+        function getTotalPassengersInShift(shift) {
+            return getAllScheduledPassengersForShift(shift.id, currentDate).length;
+        }
+
+        function updateGoogleMapsLink() {
+            const link = document.getElementById('googleMapsLink');
+            const shiftStops = activeShiftStopIndices.map(idx => state.stops[idx]).filter(Boolean);
+            const routeStops = shiftStops.length >= 2 ? shiftStops : state.stops;
+            if (routeStops.length < 2) {
+                link.href = 'https://www.google.com/maps';
+                return;
+            }
+            const origin = `${routeStops[0].lat},${routeStops[0].lng}`;
+            const dest = `${routeStops[routeStops.length - 1].lat},${routeStops[routeStops.length - 1].lng}`;
+            let url = `https://www.google.com/maps/dir/?api=1&origin=${origin}&destination=${dest}&travelmode=driving`;
+            if (routeStops.length > 2) {
+                const waypoints = routeStops.slice(1, -1).map(s => `${s.lat},${s.lng}`).join('|');
+                url += `&waypoints=${encodeURIComponent(waypoints)}`;
+            }
+            link.href = url;
+        }
+
+        function showToast(msg, isError = false) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMessage').textContent = msg;
+            document.getElementById('toastIcon').className = isError
+                ? 'ph-fill ph-warning-circle text-rose-400 text-lg'
+                : 'ph-fill ph-check-circle text-emerald-400 text-lg';
+            toast.classList.remove('opacity-0', 'translate-y-4');
+            setTimeout(() => toast.classList.add('opacity-0', 'translate-y-4'), 2500);
+        }
+
+        // =========================================================
+        // ARAYÜZ RENDER
+        // =========================================================
+        function renderStopDropdown() {
+            const pmStop = document.getElementById('pmStop');
+            if (!pmStop) return;
+            if (state.stops.length === 0) {
+                pmStop.innerHTML = `<option value="">Önce haritadan durak ekleyin</option>`;
+                return;
+            }
+            pmStop.innerHTML = state.stops.map((s, i) => `<option value="${s.id}">${i + 1}. ${escapeHtml(s.name)}</option>`).join('');
+        }
+
+        function renderShiftPassengerList() {
+            const container = document.getElementById('shiftPassengerListContainer');
+            const titleEl = document.getElementById('shiftPassengerListTitle');
+            const shift = state.shifts[currentShiftId];
+            titleEl.innerHTML = `<i class="ph-fill ph-users-three ${{ shift1: 'text-emerald-400', shift2: 'text-sky-400', shift3: 'text-purple-400' }[currentShiftId]} text-base"></i> ${escapeHtml(shift.label)} — ${formatTurkishDate(currentDate)}`;
+
+            const entries = getAllScheduledPassengersForShift(currentShiftId, currentDate);
+
+            if (entries.length === 0) {
+                container.innerHTML = `<div class="bg-slate-950/60 border border-dashed border-slate-700 rounded-xl p-4 text-center text-xs text-slate-400">
+                    ${formatTurkishDate(currentDate)} tarihinde bu vardiyada görevli personel yok. <b class="text-emerald-400">+ Personel Ekle</b> veya <b class="text-indigo-400">Aylık Çizelge</b> butonunu kullanabilirsiniz.
+                </div>`;
+                return;
+            }
+
+            entries.sort((a, b) => a.time.localeCompare(b.time));
+
+            container.innerHTML = entries.map(e => `
+                <div class="bg-slate-950/80 border border-slate-800 hover:border-slate-700 rounded-xl px-3 py-2 flex items-center justify-between gap-2 transition">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <div class="w-7 h-7 rounded-lg border ${getRosterCellStyle(shiftIdToCode(currentShiftId))} flex items-center justify-center flex-shrink-0">
+                            <i class="ph-fill ph-user text-sm"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <div class="text-xs font-bold text-white truncate">${escapeHtml(e.name)}</div>
+                            <div class="text-[11px] text-slate-400 truncate flex items-center gap-1.5">
+                                <span class="text-sky-400 font-medium">${e.stopIndex + 1}. ${escapeHtml(e.stopName)}</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2 flex-shrink-0">
+                        <span class="text-xs font-bold text-amber-400 bg-amber-500/10 border border-amber-500/30 px-2 py-0.5 rounded-lg flex items-center gap-1">
+                            <i class="ph ph-clock text-[11px]"></i>${escapeHtml(e.time)}
+                        </span>
+                        <button onclick="openEditPersonModal('${e.stopId}', ${e.pIdx}, '${e.defaultShiftId}')" title="Düzenle" class="p-1.5 rounded-lg bg-slate-900 border border-slate-700 text-sky-400 hover:bg-slate-800 transition">
+                            <i class="ph ph-pencil-simple text-xs"></i>
+                        </button>
+                        <button onclick="deletePerson('${e.stopId}', ${e.pIdx}, '${e.defaultShiftId}')" title="Sil" class="p-1.5 rounded-lg bg-slate-900 border border-slate-700 text-rose-400 hover:bg-rose-950/60 transition">
+                            <i class="ph ph-trash text-xs"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderStopsList() {
+            const container = document.getElementById('stopsListContainer');
+
+            if (state.stops.length === 0) {
+                container.innerHTML = `<div class="bg-slate-900/60 border border-dashed border-slate-700 rounded-2xl p-6 text-center text-xs text-slate-400">
+                    Henüz durak yok. Üstteki <b>"Haritadan Durak Ekle"</b> butonunu açıp haritaya tıklayarak durak oluşturabilirsiniz.
+                </div>`;
+                return;
+            }
+
+            container.innerHTML = state.stops.map((stop, idx) => {
+                const isDest = state.stops.length > 1 && idx === state.stops.length - 1;
+                const isActive = idx === activeStopIndex;
+                const isInShift = isStopActiveInCurrentShift(stop.id, idx);
+                const list = getScheduledPassengersForStop(currentShiftId, stop.id, currentDate);
+                const roleLabel = idx === 0 ? 'Kalkış' : (isDest ? 'Varış' : `Ara Durak ${idx}`);
+
+                return `
+                <div ${isInShift ? '' : 'data-pas'} class="bg-slate-900/90 border ${isActive ? (isDest ? 'border-emerald-500' : 'border-sky-500') : (isInShift ? 'border-slate-800' : 'border-slate-800/60 opacity-75')} rounded-2xl p-3 space-y-2.5 transition">
+                    <div class="flex items-start justify-between gap-2">
+                        <button onclick="focusStop(${idx})" class="flex items-center gap-2.5 text-left flex-1 min-w-0">
+                            <div class="w-7 h-7 rounded-lg ${isDest ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40' : (isInShift ? 'bg-sky-500/20 text-sky-300 border border-sky-500/40' : 'bg-slate-800 text-slate-400 border border-slate-700')} flex items-center justify-center font-bold text-xs flex-shrink-0">
+                                ${isDest ? '<i class="ph-fill ph-flag-checkered"></i>' : (idx + 1)}
+                            </div>
+                            <div class="min-w-0">
+                                <div class="text-xs sm:text-sm font-bold text-white truncate flex items-center gap-1.5">
+                                    <span>${escapeHtml(stop.name)}</span>
+                                    ${isInShift
+                                        ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Bu Vardiyada</span>`
+                                        : `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700">Pas Geçilir</span>`}
+                                </div>
+                                <div class="text-[10px] text-slate-400">${roleLabel} • ${stop.lat.toFixed(4)}, ${stop.lng.toFixed(4)}</div>
+                            </div>
+                        </button>
+                        <div class="flex items-center gap-1 flex-shrink-0">
+                            <button onclick="toggleStopInCurrentShift('${stop.id}', ${idx})" title="Bu vardiyada uğransın mı?" class="px-2 py-1 rounded-lg text-[10px] font-bold border transition ${isInShift ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30 hover:bg-emerald-500/25' : 'bg-slate-950 text-slate-400 border-slate-700 hover:text-white'}">${isInShift ? 'Aktif' : 'Dahil Et'}</button>
+                            <button onclick="moveStop(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} title="Yukarı Taşı" class="p-1.5 rounded-lg bg-slate-950 border border-slate-800 text-slate-400 hover:text-white disabled:opacity-30"><i class="ph ph-arrow-up text-xs"></i></button>
+                            <button onclick="moveStop(${idx}, 1)" ${idx === state.stops.length - 1 ? 'disabled' : ''} title="Aşağı Taşı" class="p-1.5 rounded-lg bg-slate-950 border border-slate-800 text-slate-400 hover:text-white disabled:opacity-30"><i class="ph ph-arrow-down text-xs"></i></button>
+                            <button onclick="editStopName(${idx})" title="Durak Adını Düzenle" class="p-1.5 rounded-lg bg-slate-950 border border-slate-800 text-sky-400 hover:bg-slate-800"><i class="ph ph-pencil-simple text-xs"></i></button>
+                            <button onclick="deleteStop(${idx})" title="Durağı Sil" class="p-1.5 rounded-lg bg-slate-950 border border-slate-800 text-rose-400 hover:bg-rose-950/60"><i class="ph ph-trash text-xs"></i></button>
+                        </div>
+                    </div>
+
+                    <div class="pt-2 border-t border-slate-800/80 flex flex-wrap gap-1.5">
+                        ${list.length > 0 ? list.map(item => `
+                            <span class="inline-flex items-center gap-1.5 text-xs bg-slate-950 border border-slate-700/80 text-slate-200 pl-2 pr-1 py-1 rounded-lg">
+                                <span>${escapeHtml(item.name)}</span>
+                                <span class="text-[10px] font-bold text-amber-400">${escapeHtml(item.time)}</span>
+                                <button onclick="openEditPersonModal('${stop.id}', ${item.pIdx}, '${item.defaultShiftId}')" title="Düzenle" class="text-slate-400 hover:text-sky-400 p-0.5"><i class="ph ph-pencil-simple text-[11px]"></i></button>
+                                <button onclick="deletePerson('${stop.id}', ${item.pIdx}, '${item.defaultShiftId}')" title="Sil" class="text-slate-400 hover:text-rose-400 p-0.5"><i class="ph ph-x text-[11px]"></i></button>
+                            </span>
+                        `).join('') : `<span class="text-[11px] text-slate-500 italic">Bu tarihte bu durakta personel yok.</span>`}
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        function updateLiveStatusUI() {
+            const shift = state.shifts[currentShiftId];
+            const total = getTotalPassengersInShift(shift);
+            const capacity = shift.capacity || TARGET_PER_SHIFT;
+
+            const firstName = state.stops[0] ? state.stops[0].name : 'Başlangıç';
+            const lastName = state.stops.length > 1 ? state.stops[state.stops.length - 1].name : 'Varış';
+            document.getElementById('mapTitle').textContent = `${firstName} → ${lastName}`;
+            document.getElementById('mapSubtitle').textContent = `${shift.label} • ${formatTurkishDate(currentDate)} • ${shift.departure} → ${shift.arrival}`;
+            document.getElementById('activeDateBadge').textContent = `${total} Kişi`;
+            document.getElementById('capacityLabel').textContent = `Hedef: ${capacity}`;
+            const badge = document.getElementById('shiftTargetBadge');
+            badge.textContent = `${total} / ${capacity}`;
+            badge.className = total > capacity
+                ? 'text-[11px] font-bold px-2 py-0.5 rounded-md bg-rose-950/70 text-rose-300 border border-rose-500/50 ml-0.5'
+                : (total === capacity
+                    ? 'text-[11px] font-bold px-2 py-0.5 rounded-md bg-emerald-950/70 text-emerald-300 border border-emerald-500/50 ml-0.5'
+                    : 'text-[11px] font-bold px-2 py-0.5 rounded-md bg-slate-900 text-sky-300 border border-slate-700 ml-0.5');
+
+            const pct = Math.round(progress * 100);
+            document.getElementById('progressPercent').textContent = `%${pct}`;
+            document.getElementById('progressBar').style.width = `${pct}%`;
+        }
+
+        function syncAll() {
+            renderMapMarkersAndRoute();
+            renderStopDropdown();
+            renderShiftPassengerList();
+            renderStopsList();
+            updateLiveStatusUI();
+            updateGoogleMapsLink();
+        }
+
+        // =========================================================
+        // AYLIK VARDİYA ÇİZELGESİ MODAL İŞLEMLERİ
+        // =========================================================
+        function getRosterCellStyle(code) {
+            if (code === '1') return 'bg-emerald-500/25 border-emerald-500/50 text-emerald-300';
+            if (code === '2') return 'bg-sky-500/25 border-sky-500/50 text-sky-300';
+            if (code === '3') return 'bg-purple-500/25 border-purple-500/50 text-purple-300';
+            return 'bg-slate-800 border-slate-600 text-slate-400';
+        }
+
+        function openRosterModal() {
+            const monthInput = document.getElementById('rosterMonthInput');
+            if (!monthInput.value) monthInput.value = currentDate.slice(0, 7);
+            renderRosterTable();
+            document.getElementById('rosterModal').classList.remove('hidden');
+            fitRosterTable();
+        }
+
+        function closeRosterModal() {
+            document.getElementById('rosterModal').classList.add('hidden');
+            syncAll();
+        }
+
+        let rosterHalf = null; // dar ekranda ayın hangi yarısı gösteriliyor
+
+        function renderRosterTable() {
+            const container = document.getElementById('rosterTableContainer');
+            const monthVal = document.getElementById('rosterMonthInput').value || currentDate.slice(0, 7);
+            const [year, month] = monthVal.split('-').map(Number);
+            const total = new Date(year, month, 0).getDate();
+            const roster = getMasterRoster();
+            if (roster.length === 0) {
+                container.innerHTML = '<p class="p-8 text-center text-sm text-slate-400">Henüz kayıtlı personel yok. Önce + Personel Ekle butonuyla personel ekleyin.</p>';
+                return;
+            }
+            const narrow = window.innerWidth < 800;
+            if (rosterHalf === null) rosterHalf = currentDate.startsWith(monthVal) && Number(currentDate.slice(8)) > 15 ? 1 : 0;
+            const from = narrow && rosterHalf ? 16 : 1;
+            const to = narrow && !rosterHalf ? 15 : total;
+            const days = Array.from({ length: to - from + 1 }, (_, i) => `${monthVal}-${String(from + i).padStart(2, '0')}`);
+
+            const head = days.map(iso => {
+                const date = new Date(iso + 'T12:00');
+                const style = iso === currentDate ? 'bg-indigo-600 text-white' : date.getDay() % 6 === 0 ? 'bg-slate-800 text-amber-300' : 'text-slate-300';
+                return `<th class="border border-slate-800 leading-none ${style}">${date.getDate()}</th>`;
+            }).join('');
+            const toggle = narrow ? `<button type="button" id="rosterHalfBtn" class="text-indigo-300 font-bold">${rosterHalf ? '‹ 1–15' : `16–${total} ›`}</button>` : 'Personel';
+            const rows = roster.map(emp => `<tr><td class="border border-slate-800 px-1 font-bold text-white truncate leading-none" title="${escapeHtml(emp.name)}, ${escapeHtml(emp.stopName)}, ${escapeHtml(emp.time)}">${escapeHtml(emp.name)}</td>${days.map(iso => {
+                const code = getScheduledCodeForDate(emp, iso);
+                return `<td class="border cursor-pointer text-center font-bold leading-none select-none ${getRosterCellStyle(code)}" onclick="toggleRosterCell('${iso}', '${encodeURIComponent(emp.key)}', '${emp.defaultCode}')">${code}</td>`;
+            }).join('')}</tr>`).join('');
+
+            container.innerHTML = `<table class="w-full border-collapse table-fixed"><colgroup><col style="width:${narrow ? 27 : 14}%"></colgroup><thead><tr><th class="border border-slate-800 text-left px-1 text-slate-300 leading-none">${toggle}</th>${head}</tr></thead><tbody>${rows}</tbody></table>`;
+            const button = document.getElementById('rosterHalfBtn');
+            if (button) button.onclick = () => { rosterHalf = 1 - rosterHalf; renderRosterTable(); };
+            fitRosterTable();
+        }
+
+        // Satır yüksekliğini ve yazı boyutunu pencereye sığacak şekilde ayarlar
+        function fitRosterTable() {
+            requestAnimationFrame(() => {
+                const container = document.getElementById('rosterTableContainer');
+                const table = container.querySelector('table');
+                if (!table || !container.clientHeight) return;
+                const row = (container.clientHeight - 2) / table.rows.length;
+                table.style.fontSize = Math.max(6, Math.min(13, row * 0.6)) + 'px';
+                [...table.rows].forEach(tr => tr.style.height = row + 'px');
+            });
+        }
+        window.addEventListener('resize', () => {
+            if (!document.getElementById('rosterModal').classList.contains('hidden')) renderRosterTable();
+        });
+
+        window.toggleRosterCell = (dateIso, encodedKey, defaultCode) => {
+            const empKey = decodeURIComponent(encodedKey);
+            if (!state.monthlySchedule[dateIso]) state.monthlySchedule[dateIso] = {};
+            const currentCode = state.monthlySchedule[dateIso][empKey] !== undefined
+                ? state.monthlySchedule[dateIso][empKey]
+                : defaultCode;
+            const nextIdx = (ROSTER_CYCLE.indexOf(currentCode) + 1) % ROSTER_CYCLE.length;
+            state.monthlySchedule[dateIso][empKey] = ROSTER_CYCLE[nextIdx];
+            saveState();
+            renderRosterTable();
+            if (dateIso === currentDate) {
+                renderShiftPassengerList();
+                renderStopsList();
+                updateLiveStatusUI();
+            }
+        };
+
+        function fillRosterDefaultForMonth() {
+            const monthVal = document.getElementById('rosterMonthInput').value || currentDate.slice(0, 7);
+            const [yearStr, monthStr] = monthVal.split('-');
+            const daysInMonth = new Date(Number(yearStr), Number(monthStr), 0).getDate();
+            const roster = getMasterRoster();
+
+            for (let d = 1; d <= daysInMonth; d++) {
+                const dateIso = `${monthVal}-${String(d).padStart(2, '0')}`;
+                if (!state.monthlySchedule[dateIso]) state.monthlySchedule[dateIso] = {};
+                roster.forEach(emp => {
+                    if (state.monthlySchedule[dateIso][emp.key] === undefined) {
+                        state.monthlySchedule[dateIso][emp.key] = emp.defaultCode;
+                    }
+                });
+            }
+            saveState();
+            renderRosterTable();
+            showToast(`${monthVal} ayı varsayılan vardiyalarla dolduruldu.`);
+        }
+
+        function clearRosterForMonth() {
+            const monthVal = document.getElementById('rosterMonthInput').value || currentDate.slice(0, 7);
+            Object.keys(state.monthlySchedule).forEach(dateKey => {
+                if (dateKey.startsWith(monthVal + '-')) {
+                    delete state.monthlySchedule[dateKey];
+                }
+            });
+            saveState();
+            renderRosterTable();
+            showToast(`${monthVal} ayı çizelgesi temizlendi.`);
+        }
+
+        // =========================================================
+        // DURAK & PERSONEL İŞLEMLERİ
+        // =========================================================
+        window.toggleStopInCurrentShift = (stopId, idx) => {
+            const shift = state.shifts[currentShiftId];
+            if (!shift.stopOverrides) shift.stopOverrides = {};
+            const currentlyActive = isStopActiveInCurrentShift(stopId, idx);
+            const nextState = !currentlyActive;
+
+            // Mevcut aktif listeyi override objesine yazarak diğer durakların da korunduğundan emin ol
+            const newOverrides = {};
+            state.stops.forEach((s, i) => {
+                if (s.id === stopId) {
+                    newOverrides[s.id] = nextState;
+                } else {
+                    newOverrides[s.id] = isStopActiveInCurrentShift(s.id, i);
+                }
+            });
+            shift.stopOverrides = newOverrides;
+            saveState();
+            resetSimulation();
+            showToast(nextState ? `"${state.stops[idx].name}" bu vardiyaya dahil edildi.` : `"${state.stops[idx].name}" bu vardiyada pas geçilecek.`);
+        };
+
+        window.focusStop = (idx) => {
+            const s = state.stops[idx];
+            if (!s || !map) return;
+            map.flyTo([s.lat, s.lng], 15, { duration: 0.6 });
+            setTimeout(() => openStopPopup(idx), 300);
+        };
+
+        window.moveStop = (idx, dir) => {
+            const target = idx + dir;
+            if (target < 0 || target >= state.stops.length) return;
+            const tmp = state.stops[idx];
+            state.stops[idx] = state.stops[target];
+            state.stops[target] = tmp;
+            saveState();
+            resetSimulation();
+        };
+
+        window.editStopName = (idx) => {
+            const s = state.stops[idx];
+            openNameModal('Durak Adını Düzenle', s.name, (val) => {
+                if (val.trim()) {
+                    s.name = val.trim();
+                    saveState();
+                    syncAll();
+                    showToast('Durak adı güncellendi.');
+                }
+            });
+        };
+
+        window.deleteStop = (idx) => {
+            const removed = state.stops.splice(idx, 1)[0];
+            Object.values(state.shifts).forEach(sh => { delete sh.passengers[removed.id]; });
+            saveState();
+            resetSimulation();
+            showToast(`"${removed.name}" silindi.`);
+        };
+
+        window.deletePerson = (stopId, pIdx, shiftIdOverride) => {
+            const targetShiftId = shiftIdOverride || currentShiftId;
+            const arr = state.shifts[targetShiftId].passengers[stopId];
+            if (!arr || !arr[pIdx]) return;
+            const before = rosterSnapshot();
+            const removed = normalizePassengerEntry(arr.splice(pIdx, 1)[0], state.shifts[targetShiftId]);
+            remapSchedule(before);
+            saveState();
+            renderShiftPassengerList();
+            renderStopsList();
+            updateLiveStatusUI();
+            showToast(`${removed.name} silindi.`);
+        };
+
+        // =========================================================
+        // ANİMASYON DÖNGÜSÜ
+        // =========================================================
+        function animationLoop(timestamp) {
+            if (!isPlaying) return;
+            if (!lastFrameTime) lastFrameTime = timestamp;
+            const delta = timestamp - lastFrameTime;
+            lastFrameTime = timestamp;
+
+            progress += (delta * speedMultiplier) / BASE_DURATION_MS;
+            if (progress >= 1) {
+                progress = 1;
+                isPlaying = false;
+                updatePlayPauseButton();
+            }
+
+            if (state.stops.length >= 2 && map) {
+                const path = (routePathCoords && routePathCoords.length >= 2)
+                    ? routePathCoords
+                    : activeShiftStopIndices.map(i => state.stops[i]).filter(Boolean).map(s => [s.lat, s.lng]);
+                const segCount = path.length - 1;
+                const scaled = progress * segCount;
+                const segIdx = Math.min(Math.floor(scaled), segCount - 1);
+                const segT = scaled - segIdx;
+
+                const a = path[segIdx];
+                const b = path[segIdx + 1];
+                const lat = a[0] + (b[0] - a[0]) * segT;
+                const lng = a[1] + (b[1] - a[1]) * segT;
+
+                busMarker.setLatLng([lat, lng]);
+                if (followBus) map.panTo([lat, lng], { animate: false });
+
+                const traveled = path.slice(0, segIdx + 1);
+                traveled.push([lat, lng]);
+                traveledPolyline.setLatLngs(traveled);
+
+                const shiftStops = activeShiftStopIndices.length > 0
+                    ? activeShiftStopIndices
+                    : state.stops.map((_, i) => i);
+                const shiftPos = progress >= 1
+                    ? shiftStops.length - 1
+                    : Math.min(Math.floor(progress * shiftStops.length), shiftStops.length - 1);
+                const newActiveIdx = shiftStops[shiftPos] ?? 0;
+
+                if (newActiveIdx !== activeStopIndex) {
+                    activeStopIndex = newActiveIdx;
+                    stopMarkers.forEach((m, idx) => {
+                        const isDest = state.stops.length > 1 && idx === state.stops.length - 1;
+                        const isInShift = activeShiftStopIndices.includes(idx);
+                        m.setIcon(createStopIcon(idx, idx === activeStopIndex, isDest, isInShift));
+                    });
+                    renderStopsList();
+                    openStopPopup(activeStopIndex);
+                }
+            }
+
+            updateLiveStatusUI();
+
+            if (isPlaying) {
+                animationFrameId = requestAnimationFrame(animationLoop);
+            } else if (progress >= 1) {
+                showToast('Servis son durağa ulaştı!');
+            }
+        }
+
+        function updatePlayPauseButton() {
+            const icon = document.getElementById('playPauseIcon');
+            const text = document.getElementById('playPauseText');
+            icon.className = isPlaying ? 'ph-fill ph-pause text-sm' : 'ph-fill ph-play text-sm';
+            text.textContent = isPlaying ? 'Duraklat' : (progress >= 1 ? 'Tekrar Başlat' : 'Başlat');
+        }
+
+        function resetSimulation() {
+            isPlaying = false;
+            if (animationFrameId) cancelAnimationFrame(animationFrameId);
+            lastFrameTime = null;
+            progress = 0;
+            activeStopIndex = 0;
+            if (map) map.closePopup();
+            updatePlayPauseButton();
+            syncAll();
+        }
+
+        function bindEvents() {
+            // Tarih Seçici & Aylık Vardiya Çizelgesi
+            const datePicker = document.getElementById('activeDatePicker');
+            datePicker.value = currentDate;
+            datePicker.addEventListener('change', (e) => {
+                if (!e.target.value) return;
+                currentDate = e.target.value;
+                renderShiftPassengerList();
+                renderStopsList();
+                updateLiveStatusUI();
+                if (map) map.closePopup();
+                showToast(`Tarih ${formatTurkishDate(currentDate)} olarak seçildi.`);
+            });
+
+            document.getElementById('openRosterModalBtn').addEventListener('click', openRosterModal);
+            document.getElementById('rosterModalCloseBtn').addEventListener('click', closeRosterModal);
+            document.getElementById('rosterMonthInput').addEventListener('change', renderRosterTable);
+            document.getElementById('rosterFillDefaultBtn').addEventListener('click', fillRosterDefaultForMonth);
+            document.getElementById('rosterClearMonthBtn').addEventListener('click', clearRosterForMonth);
+
+            // Veri Yedekleme (Gömülü HTML Kaydet / JSON İndir / Yükle)
+            document.getElementById('saveEmbeddedHtmlBtn').addEventListener('click', saveToFile);
+
+            document.getElementById('exportDataBtn').addEventListener('click', () => {
+                const html = buildHtml().replace(/<html(?![^>]*data-yedek)/, '<html data-yedek="1"');
+                const url = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }));
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `silivri-servis-yedek-${getTodayIso()}.html`;
+                a.click();
+                URL.revokeObjectURL(url);
+                showToast('Yedek HTML dosyası indirildi.');
+            });
+
+            document.getElementById('importDataBtn').addEventListener('click', () => {
+                document.getElementById('importDataInput').click();
+            });
+
+            document.getElementById('importDataInput').addEventListener('change', (e) => {
+                const file = e.target.files && e.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    try {
+                        const parsed = JSON.parse(ev.target.result);
+                        if (!Array.isArray(parsed.stops) || !parsed.shifts) {
+                            return showToast('Geçersiz yedek dosyası.', true);
+                        }
+                        if (!parsed.monthlySchedule) parsed.monthlySchedule = {};
+                        if (!Array.isArray(parsed.customRoutePoints)) parsed.customRoutePoints = [];
+                        Object.values(parsed.shifts).forEach(sh => {
+                            if (typeof sh.capacity !== 'number' || sh.capacity < 1) sh.capacity = TARGET_PER_SHIFT;
+                            if (!sh.passengers) sh.passengers = {};
+                            Object.keys(sh.passengers).forEach(stopId => {
+                                sh.passengers[stopId] = (sh.passengers[stopId] || []).map(p => normalizePassengerEntry(p, sh));
+                            });
+                        });
+                        state = parsed;
+                        saveState();
+                        resetSimulation();
+                        fitRouteBounds();
+                        showToast('Yedek başarıyla yüklendi!');
+                    } catch (err) {
+                        showToast('Yedek dosyası okunamadı.', true);
+                    } finally {
+                        e.target.value = '';
+                    }
+                };
+                reader.readAsText(file);
+            });
+
+            // Durak İsim Modalı
+            document.getElementById('modalCancelBtn').addEventListener('click', closeNameModal);
+            document.getElementById('modalSaveBtn').addEventListener('click', () => {
+                if (modalCallback) modalCallback(document.getElementById('modalInput').value);
+                closeNameModal();
+            });
+            document.getElementById('modalInput').addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') document.getElementById('modalSaveBtn').click();
+                if (e.key === 'Escape') closeNameModal();
+            });
+
+            // Personel Modalı
+            document.getElementById('openAddPersonModalBtn').addEventListener('click', openAddPersonModal);
+            document.getElementById('personModalCloseBtn').addEventListener('click', closePersonModal);
+            document.getElementById('personModalCancelBtn').addEventListener('click', closePersonModal);
+            document.getElementById('pmShift').addEventListener('change', (e) => {
+                {
+                    const sh = state.shifts[e.target.value];
+                    if (sh && sh.departure) document.getElementById('pmTime').value = sh.departure;
+                }
+            });
+            document.getElementById('personModalForm').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const name = document.getElementById('pmName').value.trim();
+                const targetShiftId = document.getElementById('pmShift').value;
+                const targetStopId = document.getElementById('pmStop').value;
+                const time = document.getElementById('pmTime').value || '07:35';
+                if (!name || !targetStopId) return;
+
+                if (editingPersonContext) {
+                    // Personel ana listede aynı yerde kalır; vardiya yalnızca seçili tarih için değişir
+                    const { shiftId, stopId, pIdx } = editingPersonContext;
+                    const passengers = state.shifts[shiftId].passengers;
+                    const before = rosterSnapshot();
+                    const entry = passengers[stopId][pIdx];
+                    entry.name = name;
+                    if (targetShiftId === shiftId) entry.time = time;
+                    if (targetStopId !== stopId) {
+                        passengers[stopId].splice(pIdx, 1);
+                        (passengers[targetStopId] || (passengers[targetStopId] = [])).push(entry);
+                    }
+                    remapSchedule(before);
+                    const emp = getMasterRoster().find(x => x.stopId === targetStopId && x.defaultShiftId === shiftId
+                        && x.pIdx === passengers[targetStopId].indexOf(entry));
+                    if (emp && targetShiftId !== editingPersonContext.shownShiftId) {
+                        (state.monthlySchedule[currentDate] || (state.monthlySchedule[currentDate] = {}))[emp.key] = shiftIdToCode(targetShiftId);
+                    }
+                } else {
+                    const passengers = state.shifts[targetShiftId].passengers;
+                    (passengers[targetStopId] || (passengers[targetStopId] = [])).push({ name, time });
+                }
+
+                const wasEdit = Boolean(editingPersonContext);
+                saveState();
+                closePersonModal();
+                renderShiftPassengerList();
+                renderStopsList();
+                updateLiveStatusUI();
+                showToast(wasEdit ? `${name} güncellendi.` : `${name} (${time}) eklendi.`);
+            });
+
+            // Dinamik Kapasite Stepper
+            document.getElementById('capacityIncBtn').addEventListener('click', () => {
+                const sh = state.shifts[currentShiftId];
+                sh.capacity = (sh.capacity || TARGET_PER_SHIFT) + 1;
+                saveState();
+                updateLiveStatusUI();
+            });
+            document.getElementById('capacityDecBtn').addEventListener('click', () => {
+                const sh = state.shifts[currentShiftId];
+                if ((sh.capacity || TARGET_PER_SHIFT) > 1) {
+                    sh.capacity = (sh.capacity || TARGET_PER_SHIFT) - 1;
+                    saveState();
+                    updateLiveStatusUI();
+                }
+            });
+
+            // Haritadan Durak Ekleme Modu
+            document.getElementById('toggleAddStopModeBtn').addEventListener('click', () => {
+                isAddStopMode = !isAddStopMode;
+                if (isAddStopMode) {
+                    isDrawRouteMode = false;
+                    document.getElementById('drawRouteBanner').classList.add('hidden');
+                    document.getElementById('drawRouteModeText').textContent = 'Güzergâh Çiz';
+                    document.getElementById('toggleDrawRouteModeBtn').className = 'bg-slate-900/95 hover:bg-slate-800 text-slate-100 border border-slate-600 rounded-2xl px-4 py-2.5 text-xs font-bold shadow-2xl backdrop-blur-md flex items-center gap-2 transition active:scale-95';
+                }
+                document.getElementById('map').classList.toggle('add-mode', isAddStopMode || isDrawRouteMode);
+                document.getElementById('addModeBanner').classList.toggle('hidden', !isAddStopMode);
+                document.getElementById('addStopModeText').textContent = isAddStopMode ? 'Ekleme Modu: AÇIK' : 'Haritadan Durak Ekle';
+                const btn = document.getElementById('toggleAddStopModeBtn');
+                btn.className = isAddStopMode
+                    ? 'bg-emerald-600 text-white border border-emerald-300 rounded-2xl px-4 py-2.5 text-xs font-bold shadow-2xl flex items-center gap-2 transition active:scale-95'
+                    : 'bg-slate-900/95 hover:bg-slate-800 text-slate-100 border border-slate-600 rounded-2xl px-4 py-2.5 text-xs font-bold shadow-2xl backdrop-blur-md flex items-center gap-2 transition active:scale-95';
+            });
+
+            // Özel Güzergâh Çizme Modu
+            document.getElementById('toggleDrawRouteModeBtn').addEventListener('click', () => {
+                isDrawRouteMode = !isDrawRouteMode;
+                if (isDrawRouteMode) {
+                    isAddStopMode = false;
+                    document.getElementById('addModeBanner').classList.add('hidden');
+                    document.getElementById('addStopModeText').textContent = 'Haritadan Durak Ekle';
+                    document.getElementById('toggleAddStopModeBtn').className = 'bg-slate-900/95 hover:bg-slate-800 text-slate-100 border border-slate-600 rounded-2xl px-4 py-2.5 text-xs font-bold shadow-2xl backdrop-blur-md flex items-center gap-2 transition active:scale-95';
+                }
+                document.getElementById('map').classList.toggle('add-mode', isAddStopMode || isDrawRouteMode);
+                document.getElementById('drawRouteBanner').classList.toggle('hidden', !isDrawRouteMode);
+                document.getElementById('drawRouteModeText').textContent = isDrawRouteMode ? 'Çizim Modu: AÇIK' : 'Güzergâh Çiz';
+                const btn = document.getElementById('toggleDrawRouteModeBtn');
+                btn.className = isDrawRouteMode
+                    ? 'bg-amber-600 text-white border border-amber-300 rounded-2xl px-4 py-2.5 text-xs font-bold shadow-2xl flex items-center gap-2 transition active:scale-95'
+                    : 'bg-slate-900/95 hover:bg-slate-800 text-slate-100 border border-slate-600 rounded-2xl px-4 py-2.5 text-xs font-bold shadow-2xl backdrop-blur-md flex items-center gap-2 transition active:scale-95';
+            });
+
+            document.getElementById('undoCustomRouteBtn').addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (!state.customRoutePoints || state.customRoutePoints.length === 0) {
+                    return showToast('Silinecek güzergâh noktası yok.', true);
+                }
+                state.customRoutePoints.pop();
+                saveState();
+                renderCustomRoutePoints();
+                updateRoadRoute();
+                showToast('Son güzergâh noktası geri alındı.');
+            });
+
+            document.getElementById('clearCustomRouteBtn').addEventListener('click', (e) => {
+                e.stopPropagation();
+                state.customRoutePoints = [];
+                saveState();
+                renderCustomRoutePoints();
+                updateRoadRoute();
+                showToast('Otomatik karayolu güzergâhına dönüldü.');
+            });
+
+            // Örnek Duraklar / İsimler / Temizle
+            document.getElementById('loadSampleStopsBtn').addEventListener('click', () => {
+                state.stops = JSON.parse(JSON.stringify(SAMPLE_STOPS));
+                saveState();
+                resetSimulation();
+                fitRouteBounds();
+                showToast('Örnek Silivri durakları yüklendi.');
+            });
+            document.getElementById('clearAllStopsBtn').addEventListener('click', () => {
+                state.stops = [];
+                saveState();
+                resetSimulation();
+                showToast('Tüm duraklar temizlendi.');
+            });
+            document.getElementById('loadSamplePeopleBtn').addEventListener('click', () => {
+                if (state.stops.length === 0) return showToast('Önce durak ekleyin.', true);
+                const sh = state.shifts[currentShiftId];
+                const baseTimes = currentShiftId === 'shift1'
+                    ? ['07:20', '07:25', '07:30', '07:35', '07:40', '07:42', '07:45', '07:50']
+                    : (currentShiftId === 'shift2'
+                        ? ['15:20', '15:25', '15:30', '15:35', '15:40', '15:42', '15:45', '15:50']
+                        : ['23:20', '23:25', '23:30', '23:35', '23:40', '23:42', '23:45', '23:50']);
+                const names = ['Ahmet Yılmaz', 'Elif Kaya', 'Mehmet Demir', 'Zeynep Arslan', 'Murat Şahin', 'Ayşe Çelik', 'Caner Koç', 'Merve Aydın'];
+                sh.passengers = {};
+                names.forEach((n, i) => {
+                    const targetStop = state.stops[i % Math.max(1, state.stops.length - 1)] || state.stops[0];
+                    if (!sh.passengers[targetStop.id]) sh.passengers[targetStop.id] = [];
+                    sh.passengers[targetStop.id].push({ name: n, time: baseTimes[i] });
+                });
+                saveState();
+                renderShiftPassengerList();
+                renderStopsList();
+                updateLiveStatusUI();
+                showToast('8 örnek personel saatleriyle eklendi.');
+            });
+
+            // Oynat / Duraklat / Sıfırla / Hız
+            document.getElementById('playPauseBtn').addEventListener('click', () => {
+                const shiftStops = activeShiftStopIndices.length > 0 ? activeShiftStopIndices : state.stops.map((_, i) => i);
+                if (shiftStops.length < 2) return showToast('Bu vardiyada simülasyon için en az 2 durak gerekli.', true);
+                if (progress >= 1) resetSimulation();
+                isPlaying = !isPlaying;
+                lastFrameTime = null;
+                updatePlayPauseButton();
+                if (isPlaying) {
+                    const startIdx = shiftStops[0] ?? 0;
+                    activeStopIndex = startIdx;
+                    if (progress === 0) openStopPopup(startIdx);
+                    animationFrameId = requestAnimationFrame(animationLoop);
+                } else if (animationFrameId) {
+                    cancelAnimationFrame(animationFrameId);
+                }
+            });
+            document.getElementById('resetBtn').addEventListener('click', resetSimulation);
+            document.querySelectorAll('.speed-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    speedMultiplier = Number(btn.dataset.speed);
+                    document.querySelectorAll('.speed-btn').forEach(b => b.className = 'speed-btn px-2 py-1 rounded-lg text-[11px] font-bold text-slate-400 hover:text-white border border-transparent transition');
+                    btn.className = 'speed-btn px-2 py-1 rounded-lg text-[11px] font-bold bg-sky-500/20 text-sky-300 border border-sky-500/30 transition';
+                });
+            });
+
+            // Vardiya Sekmeleri
+            document.querySelectorAll('.shift-tab').forEach(tab => {
+                tab.addEventListener('click', () => {
+                    currentShiftId = tab.dataset.shift;
+                    document.querySelectorAll('.shift-tab').forEach(t => t.className = 'shift-tab rounded-xl py-2 px-2 text-center transition flex flex-col items-center justify-center gap-0.5 text-slate-400 hover:text-slate-200 border border-transparent');
+                    tab.className = 'shift-tab rounded-xl py-2 px-2 text-center transition flex flex-col items-center justify-center gap-0.5 bg-sky-500/20 text-sky-300 border border-sky-500/40';
+                    resetSimulation();
+                });
+            });
+
+            // Harita Araçları
+            document.getElementById('fitRouteBtn').addEventListener('click', fitRouteBounds);
+            document.getElementById('toggleFollowBtn').addEventListener('click', () => {
+                followBus = !followBus;
+                const el = document.getElementById('followStatus');
+                el.textContent = followBus ? 'Açık' : 'Kapalı';
+                el.className = followBus ? 'font-bold text-emerald-400' : 'font-bold text-slate-400';
+            });
+        }
+
+        window.addEventListener('load', () => {
+            loadState();
+            initMap();
+            bindEvents();
+        });
+    </script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script id="firebaseAyar">
+        // Firebase Console > Proje ayarları > Web uygulaması: firebaseConfig değerlerini buraya yapıştırın
+        const FIREBASE_CONFIG = {
+            apiKey: "AIzaSyBr0s6-5eF74cOFzudyz86XjQG1Wm6rkwI",
+            authDomain: "silivri-servis-takip-a7a7b.firebaseapp.com",
+            projectId: "silivri-servis-takip-a7a7b",
+            appId: "1:741597120271:web:42bb373e02194cf638e07a"
+        };
+</script>
+<script id="girisPenceresiKodu">
+function girisPenceresi() {
+    return new Promise(resolve => {
+        document.getElementById('loginModal')?.remove();
+        const modal = document.createElement('div');
+        modal.id = 'loginModal';
+        modal.className = 'fixed inset-0 z-[1400] bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4';
+        const field = 'w-full bg-slate-950 border border-slate-700 focus:border-indigo-500 focus:outline-none rounded-xl px-3 py-2.5 text-sm text-white';
+        modal.innerHTML = `<form class="w-full max-w-sm bg-slate-900 border border-slate-700 rounded-2xl p-5 space-y-4 shadow-2xl">
+            <h3 class="text-base font-bold text-white flex items-center gap-2"><i class="ph-fill ph-lock-key text-indigo-400 text-xl"></i> Yönetici Girişi</h3>
+            <label class="block space-y-1 text-xs font-semibold text-slate-400">E-posta
+                <input name="email" type="email" required autocomplete="username" class="${field}"></label>
+            <label class="block space-y-1 text-xs font-semibold text-slate-400">Şifre
+                <input name="password" type="password" required autocomplete="current-password" class="${field}"></label>
+            <label class="flex items-center gap-2 text-xs text-slate-400"><input type="checkbox" data-show> Şifreyi göster</label>
+            <div class="flex justify-end gap-2">
+                <button type="button" data-cancel class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200">İptal</button>
+                <button type="submit" class="px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white">Giriş yap</button>
+            </div>
+        </form>`;
+        const form = modal.querySelector('form');
+        const done = value => { modal.remove(); document.removeEventListener('keydown', esc); resolve(value); };
+        const esc = e => { if (e.key === 'Escape') done(null); };
+        form.onsubmit = e => { e.preventDefault(); done({ email: form.email.value.trim(), password: form.password.value }); };
+        modal.querySelector('[data-cancel]').onclick = () => done(null);
+        modal.querySelector('[data-show]').onchange = e => { form.password.type = e.target.checked ? 'text' : 'password'; };
+        document.addEventListener('keydown', esc);
+        document.body.appendChild(modal);
+        form.email.focus();
+    });
+}
+</script>
+<script id="firebaseBaglanti">
+window.addEventListener('load', () => {
+    document.getElementById('cloudBar')?.remove();
+    document.getElementById('loginBtn')?.remove();
+    const button = document.createElement('button');
+    button.id = 'loginBtn';
+    button.type = 'button';
+    button.className = 'bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 font-bold text-xs px-3 py-2 rounded-xl flex items-center gap-1.5 transition';
+    document.getElementById('openRosterModalBtn').parentElement.appendChild(button);
+    // Durum düğmenin üzerinde ipucu olarak durur; yalnızca sorunlar bildirim olarak gösterilir
+    const show = (text, btn = 'Giriş') => {
+        button.textContent = btn || 'Giriş';
+        button.title = text;
+        if (/hata|edilmedi|Yetki|üklenemedi|yapılamadı|canlıya yüklendi/.test(text)) showToast(text, !text.includes('canlıya yüklendi'));
+    };
+    show('Giriş yap');
+    if (FIREBASE_CONFIG.apiKey === 'BURAYA') return show('Canlı takvim: Firebase ayarı henüz girilmedi');
+    if (!window.firebase) return show('Firebase yüklenemedi. İnterneti kontrol edip sayfayı yenileyin.');
+
+    firebase.initializeApp(FIREBASE_CONFIG);
+    const auth = firebase.auth(), ref = firebase.firestore().doc('servis/veri');
+    const strip = o => JSON.stringify({ ...o, savedAt: undefined });
+    const ADMIN_EMAIL = 'mertcloudai@gmail.com';
+    document.documentElement.classList.remove('admin');
+    auth.onAuthStateChanged(user => {
+        document.documentElement.classList.toggle('admin', user?.email?.toLowerCase() === ADMIN_EMAIL);
+        resetSimulation();
+    });
+    if (document.documentElement.dataset.yedek) {
+        show('Yedek kopyası (canlıya bağlı değil)', 'Bu yedeği canlıya yükle');
+        button.onclick = async () => {
+            if (!confirm('Canlı takvimdeki veriler bu yedekle değiştirilsin mi?')) return;
+            const girdi = await girisPenceresi();
+            if (!girdi) return;
+            const { email, password } = girdi;
+            try {
+                await auth.signInWithEmailAndPassword(email.trim(), password);
+                await ref.set({ json: strip(state) });
+                show('Yedek canlıya yüklendi. Asıl dosyayı açabilirsiniz.');
+            } catch (e) {
+                show('Yüklenemedi: giriş bilgilerini ve interneti kontrol edin', 'Tekrar dene');
+            }
+        };
+        return;
+    }
+    let remote = null, ready = false;
+    const fail = e => show(e.code === 'permission-denied'
+        ? 'Yetki yok: kaydedilmedi (güvenlik kuralındaki e-postayı kontrol edin)'
+        : 'Bağlantı hatası: ' + (e.code || e.message), auth.currentUser ? 'Çıkış' : 'Giriş');
+    const status = () => auth.currentUser ? show('Canlı: değişiklikler herkese gidiyor', 'Çıkış')
+        : show('Canlı izleme (buradaki değişiklikler kaydedilmez)', 'Giriş');
+    const push = () => {
+        const json = strip(state);
+        if (!ready || !auth.currentUser || json === remote) return;
+        remote = json;
+        show('Gönderiliyor… (internet yoksa bağlanınca gider)', 'Çıkış');
+        ref.set({ json }).then(status).catch(e => { remote = null; fail(e); });
+    };
+    const localSave = saveState;
+    let timer;
+    saveState = () => { localSave(); clearTimeout(timer); timer = setTimeout(push, 600); };
+
+    ref.onSnapshot(snap => {
+        ready = true;
+        if (!snap.exists) { status(); return push(); }
+        const json = snap.data().json;
+        if (json !== strip(state) && applyLoadedData(JSON.parse(json))) {
+            resetSimulation();
+            if (!document.getElementById('rosterModal').classList.contains('hidden')) renderRosterTable();
+            window.kaydedildi?.();
+        }
+        remote = json;
+        status();
+    }, fail);
+    auth.onAuthStateChanged(user => {
+        if (!ready) return;
+        status();
+        if (user && remote === null) push();
+    });
+    button.onclick = async () => {
+        if (auth.currentUser) return auth.signOut();
+        const girdi = await girisPenceresi();
+            if (!girdi) return;
+            const { email, password } = girdi;
+        try { await auth.signInWithEmailAndPassword(email.trim(), password); }
+        catch (e) { show('Giriş yapılamadı: e-posta veya şifreyi kontrol edin', 'Giriş'); }
+    };
+});
+</script>
+<script id="ozelTakvim">
+window.addEventListener('load', () => {
+    const input = document.getElementById('activeDatePicker');
+    document.getElementById('dateTrigger')?.remove();
+    document.getElementById('dateModal')?.remove();
+    input.classList.add('hidden');
+    const box = input.parentElement;
+    box.style.cursor = 'pointer';
+    const trigger = document.createElement('button');
+    trigger.id = 'dateTrigger';
+    trigger.type = 'button';
+    trigger.className = 'text-xs font-bold text-white';
+    input.after(trigger);
+    const label = () => trigger.textContent = input.value.split('-').reverse().join('.');
+    const iso = (y, m, d) => `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    label();
+
+    function open() {
+        let [year, month] = input.value.split('-').map(Number);
+        month--;
+        const modal = document.createElement('div');
+        modal.id = 'dateModal';
+        modal.className = 'fixed inset-0 z-[1300] bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4';
+        const close = () => { modal.remove(); document.removeEventListener('keydown', esc); };
+        const esc = e => { if (e.key === 'Escape') close(); };
+        const pick = value => { input.value = value; input.dispatchEvent(new Event('change')); label(); close(); };
+        const nav = 'w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-bold';
+
+        function render() {
+            const first = new Date(year, month, 1);
+            const blanks = (first.getDay() + 6) % 7;
+            const count = new Date(year, month + 1, 0).getDate();
+            const today = getTodayIso();
+            let cells = '<span></span>'.repeat(blanks);
+            for (let d = 1; d <= count; d++) {
+                const value = iso(year, month, d);
+                const style = value === input.value ? 'bg-indigo-600 border-indigo-400 text-white'
+                    : value === today ? 'bg-slate-800 border-emerald-500 text-emerald-300'
+                    : 'bg-slate-950 border-slate-800 text-slate-200 hover:border-indigo-500';
+                const dot = Object.keys(state.monthlySchedule[value] || {}).length ? 'bg-amber-400' : 'bg-transparent';
+                cells += `<button type="button" data-day="${value}" class="h-11 rounded-xl border text-xs font-bold flex flex-col items-center justify-center gap-1 ${style}">${d}<i class="w-1.5 h-1.5 rounded-full ${dot}"></i></button>`;
+            }
+            modal.innerHTML = `<div class="w-full max-w-sm bg-slate-900 border border-slate-700 rounded-2xl p-4 space-y-3 shadow-2xl">
+                <div class="flex items-center justify-between">
+                    <button type="button" data-step="-1" class="${nav}" aria-label="Önceki ay">‹</button>
+                    <h3 class="text-sm font-bold text-white">${first.toLocaleDateString('tr-TR', { month: 'long', year: 'numeric' })}</h3>
+                    <button type="button" data-step="1" class="${nav}" aria-label="Sonraki ay">›</button>
+                </div>
+                <div class="grid grid-cols-7 gap-1 text-center text-[11px] font-semibold text-slate-400">${['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'].map(g => `<span>${g}</span>`).join('')}</div>
+                <div class="grid grid-cols-7 gap-1">${cells}</div>
+                <p class="text-[11px] text-slate-400">Sarı nokta: o gün için çizelge girilmiş.</p>
+                <div class="flex justify-between">
+                    <button type="button" data-today class="px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white">Bugün</button>
+                    <button type="button" data-close class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200">Kapat</button>
+                </div>
+            </div>`;
+        }
+        modal.onclick = e => {
+            const b = e.target.closest('button');
+            if (!b) { if (e.target === modal) close(); return; }
+            if (b.dataset.day) pick(b.dataset.day);
+            else if (b.dataset.step) {
+                const next = new Date(year, month + Number(b.dataset.step), 1);
+                year = next.getFullYear(); month = next.getMonth();
+                render();
+            } else if ('today' in b.dataset) pick(getTodayIso());
+            else close();
+        };
+        document.addEventListener('keydown', esc);
+        render();
+        document.body.appendChild(modal);
+    }
+    box.addEventListener('click', open);
+});
+</script>
+<script id="cikisUyarisi">
+window.addEventListener('load', () => {
+    const hal = () => JSON.stringify({ ...state, savedAt: undefined });
+    let kayitli = hal();
+    window.kaydedildi = () => { kayitli = hal(); };
+    window.addEventListener('beforeunload', e => {
+        if (!document.documentElement.classList.contains('admin') || hal() === kayitli) return;
+        e.preventDefault();
+        e.returnValue = ''; // uyarı metnini tarayıcı kendisi yazar
+    });
+});
+</script>
+<script id="vardiyaSekmesi">
+// Dosyaya kaydedilmiş eski seçili sekme görünümünü gerçek vardiyayla eşitler
+window.addEventListener('load', () => document.querySelector(`.shift-tab[data-shift="${currentShiftId}"]`)?.click());
+</script>
+<style id="telefonGorunumu">
+#mobilMenu { display: none; }
+@media (max-width: 767px) {
+    body { height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; padding-bottom: calc(60px + env(safe-area-inset-bottom)); }
+    body > section, body > aside { width: 100%; height: auto; flex: 1 1 0; min-height: 0; }
+    body.m-liste > section, body.m-harita > aside { display: none; }
+    body > aside > div:first-child { padding: 10px; }
+    body > aside > div:first-child > * + * { margin-top: 8px; }
+    body > aside > div:nth-child(2) { padding: 10px; }
+    #shiftPassengerListContainer { max-height: none; overflow: visible; }
+    #map .leaflet-control-zoom { display: none; } /* telefonda iki parmakla yakınlaştırılır */
+    #toast { left: 12px; right: 12px; bottom: 72px; }
+    #mobilMenu { display: grid; grid-template-columns: 1fr 1fr; position: fixed; left: 0; right: 0; bottom: 0; z-index: 1150; background: #0f172a; border-top: 1px solid #334155; padding-bottom: env(safe-area-inset-bottom); }
+    #mobilMenu button { height: 60px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: #94a3b8; }
+    #mobilMenu button.secili { color: #7dd3fc; background: rgba(14, 165, 233, .15); }
+    #mobilMenu i { font-size: 22px; }
+}
+</style>
+<script id="telefonMenusu">
+window.addEventListener('load', () => {
+    document.getElementById('mobilMenu')?.remove();
+    const nav = document.createElement('nav');
+    nav.id = 'mobilMenu';
+    nav.innerHTML = '<button type="button" data-gorunum="liste"><i class="ph-fill ph-users-three"></i>Servis Listesi</button><button type="button" data-gorunum="harita"><i class="ph-fill ph-map-trifold"></i>Harita</button>';
+    document.body.appendChild(nav);
+    const sec = view => {
+        document.body.classList.remove('m-liste', 'm-harita');
+        document.body.classList.add('m-' + view);
+        [...nav.children].forEach(b => b.classList.toggle('secili', b.dataset.gorunum === view));
+        if (view === 'harita') setTimeout(() => map.invalidateSize(), 50);
+    };
+    nav.onclick = e => { const b = e.target.closest('button'); if (b) sec(b.dataset.gorunum); };
+    sec('liste');
+});
+</script>
+<style id="ayiriciStili">
+div:has(> #capacityLabel) { display: none !important; } /* Hedef kutusu */
+#ayirici { display: none; }
+@media (min-width: 1024px) {
+    body { flex-direction: row; }
+    body > aside { width: var(--menu-genislik, 50vw) !important; max-width: none !important; min-width: 0; flex: 0 0 auto !important; }
+    body > section { flex: 1 1 0 !important; width: auto !important; min-width: 0; }
+    #ayirici { display: flex; align-items: center; justify-content: center; flex: 0 0 10px; cursor: col-resize; touch-action: none; background: #1e293b; z-index: 500; }
+    #ayirici::after { content: ""; width: 4px; height: 44px; border-radius: 4px; background: #64748b; }
+    #ayirici:hover, #ayirici.surukleniyor { background: #0369a1; }
+    #ayirici:hover::after, #ayirici.surukleniyor::after { background: #e0f2fe; }
+}
+</style>
+<script id="ayiriciKodu">
+window.addEventListener('load', () => {
+    document.getElementById('ayirici')?.remove();
+    const aside = document.querySelector('body > aside');
+    const bar = document.createElement('div');
+    bar.id = 'ayirici';
+    bar.title = 'Sürükleyerek genişliği ayarlayın (çift tık: sıfırla)';
+    aside.before(bar);
+    const KEY = 'silivri-menu-genislik';
+    const set = px => {
+        const width = Math.round(Math.min(Math.max(px, 320), window.innerWidth - 300));
+        document.documentElement.style.setProperty('--menu-genislik', width + 'px');
+        return width; // haritayı ResizeObserver günceller
+    };
+    let saved = 0;
+    try { saved = Number(localStorage.getItem(KEY)); } catch (e) {}
+    if (saved) set(saved); else document.documentElement.style.removeProperty('--menu-genislik');
+    bar.onpointerdown = e => { e.preventDefault(); bar.setPointerCapture(e.pointerId); bar.classList.add('surukleniyor'); };
+    bar.onpointermove = e => {
+        if (!bar.hasPointerCapture(e.pointerId)) return;
+        const width = set(window.innerWidth - e.clientX);
+        try { localStorage.setItem(KEY, width); } catch (err) {}
+    };
+    bar.onlostpointercapture = () => bar.classList.remove('surukleniyor');
+    bar.ondblclick = () => {
+        document.documentElement.style.removeProperty('--menu-genislik');
+        try { localStorage.removeItem(KEY); } catch (e) {}
+        map.invalidateSize();
+    };
+});
+</script>
+<style id="temaStili">
+/* Açık tema: beyaz ve açık gri */
+html.acik body, html.acik body > aside, html.acik body > nav { background: #f3f4f6 !important; color: #111827; }
+html.acik :is([class^="bg-slate-950"],[class*=" bg-slate-950"]) { background-color: #f3f4f6 !important; }
+html.acik :is([class^="bg-slate-900"],[class*=" bg-slate-900"]) { background-color: #ffffff !important; }
+html.acik :is([class^="bg-slate-800"],[class*=" bg-slate-800"],[class^="bg-slate-700"],[class*=" bg-slate-700"]) { background-color: #e5e7eb !important; }
+html.acik .fixed:is([class^="bg-slate-950/8"],[class*=" bg-slate-950/8"]) { background-color: rgba(17,24,39,.45) !important; }
+html.acik :is([class^="border-slate-"],[class*=" border-slate-"]) { border-color: #d1d5db !important; }
+html.acik :is([class^="text-white"],[class*=" text-white"],[class^="text-slate-1"],[class*=" text-slate-1"],[class^="text-slate-2"],[class*=" text-slate-2"]) { color: #111827 !important; }
+html.acik :is([class^="text-slate-3"],[class*=" text-slate-3"],[class^="text-slate-4"],[class*=" text-slate-4"],[class^="text-slate-5"],[class*=" text-slate-5"]) { color: #4b5563 !important; }
+html.acik :is([class^="text-emerald-2"],[class*=" text-emerald-2"],[class^="text-emerald-3"],[class*=" text-emerald-3"],[class^="text-emerald-4"],[class*=" text-emerald-4"]) { color: #047857 !important; }
+html.acik :is([class^="text-sky-2"],[class*=" text-sky-2"],[class^="text-sky-3"],[class*=" text-sky-3"],[class^="text-sky-4"],[class*=" text-sky-4"]) { color: #0369a1 !important; }
+html.acik :is([class^="text-purple-2"],[class*=" text-purple-2"],[class^="text-purple-3"],[class*=" text-purple-3"],[class^="text-purple-4"],[class*=" text-purple-4"]) { color: #a855f7 !important; }
+html.acik :is([class^="text-amber-2"],[class*=" text-amber-2"],[class^="text-amber-3"],[class*=" text-amber-3"],[class^="text-amber-4"],[class*=" text-amber-4"]) { color: #b45309 !important; }
+html.acik :is([class^="text-rose-2"],[class*=" text-rose-2"],[class^="text-rose-3"],[class*=" text-rose-3"],[class^="text-rose-4"],[class*=" text-rose-4"]) { color: #be123c !important; }
+html.acik :is([class^="text-indigo-2"],[class*=" text-indigo-2"],[class^="text-indigo-3"],[class*=" text-indigo-3"],[class^="text-indigo-4"],[class*=" text-indigo-4"]) { color: #4338ca !important; }
+html.acik :is([class^="bg-emerald-5"],[class*=" bg-emerald-5"],[class^="bg-emerald-6"],[class*=" bg-emerald-6"],[class^="bg-indigo-5"],[class*=" bg-indigo-5"],[class^="bg-indigo-6"],[class*=" bg-indigo-6"],[class^="bg-sky-5"],[class*=" bg-sky-5"],[class^="bg-sky-6"],[class*=" bg-sky-6"],[class^="bg-rose-5"],[class*=" bg-rose-5"],[class^="bg-rose-6"],[class*=" bg-rose-6"],[class^="bg-amber-5"],[class*=" bg-amber-5"],[class^="bg-amber-6"],[class*=" bg-amber-6"]):not([class*="-500/"]):not([class*="-600/2"]), html.acik :is([class^="bg-emerald-5"],[class*=" bg-emerald-5"],[class^="bg-emerald-6"],[class*=" bg-emerald-6"],[class^="bg-indigo-5"],[class*=" bg-indigo-5"],[class^="bg-indigo-6"],[class*=" bg-indigo-6"],[class^="bg-sky-5"],[class*=" bg-sky-5"],[class^="bg-sky-6"],[class*=" bg-sky-6"],[class^="bg-rose-5"],[class*=" bg-rose-5"],[class^="bg-rose-6"],[class*=" bg-rose-6"],[class^="bg-amber-5"],[class*=" bg-amber-5"],[class^="bg-amber-6"],[class*=" bg-amber-6"]):not([class*="-500/"]):not([class*="-600/2"]) * { color: #ffffff !important; }
+html.acik .leaflet-popup-content-wrapper, html.acik .leaflet-popup-tip { background: #ffffff !important; color: #111827 !important; }
+html.acik ::-webkit-scrollbar-track { background: #f3f4f6 !important; }
+html.acik ::-webkit-scrollbar-thumb { background: #cbd5e1 !important; }
+</style>
+<script id="temaKodu">
+window.addEventListener('load', () => {
+    const KEY = 'silivri-tema';
+    document.getElementById('themeBtn')?.remove();
+    const button = document.createElement('button');
+    button.id = 'themeBtn';
+    button.type = 'button';
+    button.className = 'bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 font-bold text-xs px-3 py-2 rounded-xl flex items-center gap-1.5 transition';
+    document.getElementById('loginBtn').before(button);
+    const set = light => {
+        document.documentElement.classList.toggle('acik', light);
+        button.innerHTML = light ? '<i class="ph-fill ph-sun"></i> Açık' : '<i class="ph-fill ph-moon"></i> Koyu'; // o anki temayı gösterir
+        button.title = light ? 'Koyu temaya geç' : 'Açık temaya geç';
+    };
+    let light = false;
+    try { light = localStorage.getItem(KEY) === 'acik'; } catch (e) {}
+    set(light);
+    button.onclick = () => {
+        light = !light;
+        set(light);
+        try { localStorage.setItem(KEY, light ? 'acik' : 'koyu'); } catch (e) {}
+    };
+});
+</script>
+</body></html>
