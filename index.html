@@ -141,6 +141,13 @@ html.acik #map .leaflet-control-zoom a:hover { background: #f3f4f6; }
 html.acik #map .leaflet-control-zoom, html.acik #map .leaflet-control-zoom a { background-color: #fff; }
 </style>
 <link href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.2/src/regular/style.css" rel="stylesheet"/><link href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.2/src/bold/style.css" rel="stylesheet"/><link href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.2/src/fill/style.css" rel="stylesheet"/><style id="haritaHizi">body > section * { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }</style>
+<style id="durakRenkleri">
+/* 1. vardiya yeşil, 2. vardiya mavi, 3. vardiya mor */
+.stop-pin.shift1, .stop-pin.shift1.destination, .stop-pin.shift1.active, .no-shift1 { background: #059669; border-color: #a7f3d0; color: #fff; }
+.stop-pin.shift2, .stop-pin.shift2.destination, .stop-pin.shift2.active, .no-shift2 { background: #0284c7; border-color: #bae6fd; color: #fff; }
+.stop-pin.shift3, .stop-pin.shift3.destination, .stop-pin.shift3.active, .no-shift3 { background: #9333ea; border-color: #e9d5ff; color: #fff; }
+.no-shift1, .no-shift2, .no-shift3 { border-width: 1px; border-style: solid; }
+</style>
 </head>
 <body class="min-h-screen lg:h-screen flex flex-col lg:flex-row lg:overflow-hidden bg-slate-950">
 <!-- =====================================================
@@ -538,6 +545,7 @@ html.acik #map .leaflet-control-zoom, html.acik #map .leaflet-control-zoom a { b
             const root = document.documentElement.cloneNode(true);
             const mapEl = root.querySelector('#map'); // çizilmiş harita katmanları dosyaya yazılmasın
             root.classList.remove('acik'); // tema cihaza özeldir
+            root.classList.remove('araclar-acik', 'araclar-kapaniyor');
             root.classList.remove('admin'); // yetki dosyaya yazılmaz
             ['stopsListContainer', 'shiftPassengerListContainer', 'rosterTableContainer'].forEach(id => root.querySelector('#' + id).innerHTML = '');
             mapEl.innerHTML = '';
@@ -910,15 +918,21 @@ html.acik #map .leaflet-control-zoom, html.acik #map .leaflet-control-zoom a { b
             routePolyline.setLatLngs(waypoints);
         }
 
+        // Aktif durakların yukarıdan aşağıya sıra numarası; pas geçilenlerde çizgi
+        function stopNumber(index) {
+            const pos = getActiveStopIndicesForShift(currentShiftId, currentDate).indexOf(index);
+            return pos < 0 ? '–' : pos + 1;
+        }
+
         function createStopIcon(index, isActive, isDest, isInShift = true) {
             const destClass = isDest ? 'destination' : '';
             const activeClass = isActive ? 'active' : '';
             const inactiveClass = (!isInShift && !isDest) ? 'inactive-shift' : '';
             const pulseHtml = isActive ? `<div class="stop-pulse ${destClass}"></div>` : '';
-            const label = isDest ? '<i class="ph-fill ph-flag-checkered text-base"></i>' : (index + 1);
+            const label = stopNumber(index); // vardiyada uğranan sıraya göre 1, 2, 3
             return L.divIcon({
                 className: 'custom-stop-icon',
-                html: `<div class="stop-marker-container">${pulseHtml}<div class="stop-pin ${destClass} ${inactiveClass} ${activeClass}">${label}</div></div>`,
+                html: `<div class="stop-marker-container">${pulseHtml}<div class="stop-pin ${destClass} ${inactiveClass} ${activeClass} ${isInShift ? currentShiftId : ''}">${label}</div></div>`,
                 iconSize: [40, 40], iconAnchor: [20, 20], popupAnchor: [0, -18]
             });
         }
@@ -1130,8 +1144,8 @@ html.acik #map .leaflet-control-zoom, html.acik #map .leaflet-control-zoom a { b
                 <div ${isInShift ? '' : 'data-pas'} class="bg-slate-900/90 border ${isActive ? (isDest ? 'border-emerald-500' : 'border-sky-500') : (isInShift ? 'border-slate-800' : 'border-slate-800/60 opacity-75')} rounded-2xl p-3 space-y-2.5 transition">
                     <div class="flex items-start justify-between gap-2">
                         <button onclick="focusStop(${idx})" class="flex items-center gap-2.5 text-left flex-1 min-w-0">
-                            <div class="w-7 h-7 rounded-lg ${isDest ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40' : (isInShift ? 'bg-sky-500/20 text-sky-300 border border-sky-500/40' : 'bg-slate-800 text-slate-400 border border-slate-700')} flex items-center justify-center font-bold text-xs flex-shrink-0">
-                                ${isDest ? '<i class="ph-fill ph-flag-checkered"></i>' : (idx + 1)}
+                            <div class="w-7 h-7 rounded-lg ${isInShift ? 'no-' + currentShiftId : 'bg-slate-800 text-slate-400 border border-slate-700'} flex items-center justify-center font-bold text-xs flex-shrink-0">
+                                ${stopNumber(idx)}
                             </div>
                             <div class="min-w-0">
                                 <div class="text-xs sm:text-sm font-bold text-white truncate flex items-center gap-1.5">
@@ -1190,7 +1204,16 @@ html.acik #map .leaflet-control-zoom, html.acik #map .leaflet-control-zoom a { b
             document.getElementById('progressBar').style.width = `${pct}%`;
         }
 
+        // Her vardiyanın kendi durak sırası vardır (liste, harita ve güzergâh bu sırayı izler)
+        function applyShiftOrder() {
+            const order = state.shifts[currentShiftId].stopOrder;
+            if (!order) return;
+            const rank = s => order.includes(s.id) ? order.indexOf(s.id) : order.length - 1.5; // yeni durak son durağın önüne
+            state.stops.sort((a, b) => rank(a) - rank(b));
+        }
+
         function syncAll() {
+            applyShiftOrder();
             renderMapMarkersAndRoute();
             renderStopDropdown();
             renderShiftPassengerList();
@@ -1355,9 +1378,14 @@ html.acik #map .leaflet-control-zoom, html.acik #map .leaflet-control-zoom a { b
         window.moveStop = (idx, dir) => {
             const target = idx + dir;
             if (target < 0 || target >= state.stops.length) return;
+            // diğer vardiyalar değişmesin diye önce hepsinin mevcut sırası sabitlenir
+            const ids = state.stops.map(s => s.id);
+            Object.values(state.shifts).forEach(sh => { if (!sh.stopOrder) sh.stopOrder = [...ids]; });
             const tmp = state.stops[idx];
             state.stops[idx] = state.stops[target];
             state.stops[target] = tmp;
+            state.shifts[currentShiftId].stopOrder = state.stops.map(s => s.id);
+            showToast(`Sıra yalnızca ${state.shifts[currentShiftId].label} için değişti.`);
             saveState();
             resetSimulation();
         };
@@ -1987,7 +2015,7 @@ window.addEventListener('load', () => {
 </script>
 <script id="cikisUyarisi">
 window.addEventListener('load', () => {
-    const hal = () => JSON.stringify({ ...state, savedAt: undefined });
+    const hal = () => JSON.stringify({ ...state, savedAt: undefined, stops: [...state.stops].sort((a, b) => a.id.localeCompare(b.id)) });
     let kayitli = hal();
     window.kaydedildi = () => { kayitli = hal(); };
     window.addEventListener('beforeunload', e => {
@@ -2100,6 +2128,12 @@ html.acik :is([class^="bg-emerald-5"],[class*=" bg-emerald-5"],[class^="bg-emera
 html.acik .leaflet-popup-content-wrapper, html.acik .leaflet-popup-tip { background: #ffffff !important; color: #111827 !important; }
 html.acik ::-webkit-scrollbar-track { background: #f3f4f6 !important; }
 html.acik ::-webkit-scrollbar-thumb { background: #cbd5e1 !important; }
+/* açık temada ayırıcı çizgi beyaz */
+html.acik #ayirici { background: #ffffff; }
+html.acik #ayirici:hover, html.acik #ayirici.surukleniyor { background: #e5e7eb; }
+html.acik #ayirici::after { background: #cbd5e1; }
+/* Google Haritalar düğmesi: yazı ve simgeler beyaz */
+html.acik body > aside a[href*="google"], html.acik body > aside a[href*="google"] * { color: #ffffff !important; }
 </style>
 <script id="temaKodu">
 window.addEventListener('load', () => {
@@ -2123,6 +2157,74 @@ window.addEventListener('load', () => {
         set(light);
         try { localStorage.setItem(KEY, light ? 'acik' : 'koyu'); } catch (e) {}
     };
+});
+</script>
+<style id="yoneticiMenusu">
+html:not(.admin) #adminToggle { display: none !important; }
+html:not(.araclar-acik) #saveEmbeddedHtmlBtn, html:not(.araclar-acik) #exportDataBtn,
+html:not(.araclar-acik) #openAddPersonModalBtn, html:not(.araclar-acik) #openRosterModalBtn { display: none !important; }
+#adminToggle .ph-bold.ph-caret-down { transition: transform .15s; }
+html.araclar-acik:not(.araclar-kapaniyor) #adminToggle .ph-bold.ph-caret-down { transform: rotate(180deg); }
+/* düğmeler sırayla kayarak açılır ve kapanır */
+@keyframes aracAc { from { opacity: 0; transform: translateY(-8px) scale(.9); } }
+@keyframes aracKapat { to { opacity: 0; transform: translateY(-8px) scale(.9); } }
+html.araclar-acik :is(#saveEmbeddedHtmlBtn,#exportDataBtn,#openAddPersonModalBtn,#openRosterModalBtn) { animation: aracAc .25s cubic-bezier(.2,.9,.3,1.3) backwards; }
+html.araclar-acik.araclar-kapaniyor :is(#saveEmbeddedHtmlBtn,#exportDataBtn,#openAddPersonModalBtn,#openRosterModalBtn) { animation: aracKapat .16s ease-in forwards; }
+html.araclar-acik:not(.araclar-kapaniyor) #saveEmbeddedHtmlBtn { animation-delay: 0.00s; }
+html.araclar-acik:not(.araclar-kapaniyor) #exportDataBtn { animation-delay: 0.05s; }
+html.araclar-acik:not(.araclar-kapaniyor) #openAddPersonModalBtn { animation-delay: 0.10s; }
+html.araclar-acik:not(.araclar-kapaniyor) #openRosterModalBtn { animation-delay: 0.15s; }
+@media (prefers-reduced-motion: reduce) { html.araclar-acik :is(#saveEmbeddedHtmlBtn,#exportDataBtn,#openAddPersonModalBtn,#openRosterModalBtn) { animation-duration: 1ms; animation-delay: 0s; } }
+</style>
+<script id="yoneticiMenusuKodu">
+window.addEventListener('load', () => {
+    document.getElementById('adminToggle')?.remove();
+    document.documentElement.classList.remove('araclar-acik');
+    const button = document.createElement('button');
+    button.id = 'adminToggle';
+    button.type = 'button';
+    button.className = 'bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 font-bold text-xs px-3 py-2 rounded-xl flex items-center gap-1.5 transition';
+    button.innerHTML = 'Yönetici <i class="ph-bold ph-caret-down"></i>';
+    button.setAttribute('aria-expanded', 'false');
+    document.getElementById('saveEmbeddedHtmlBtn').before(button);
+    let timer;
+    button.onclick = () => {
+        const root = document.documentElement.classList;
+        const open = !root.contains('araclar-acik') || root.contains('araclar-kapaniyor');
+        clearTimeout(timer);
+        root.remove('araclar-kapaniyor');
+        button.setAttribute('aria-expanded', open);
+        if (open) return root.add('araclar-acik');
+        root.add('araclar-kapaniyor'); // animasyon bitince gizlenir
+        timer = setTimeout(() => root.remove('araclar-acik', 'araclar-kapaniyor'), 170);
+    };
+});
+</script>
+<style id="vardiyaGecisi">
+@keyframes gecisSagdan { from { opacity: 0; transform: translateX(48px); } }
+@keyframes gecisSoldan { from { opacity: 0; transform: translateX(-48px); } }
+@keyframes durakBelir { from { opacity: 0; transform: scale(.3); } }
+body.gecis-ileri > aside > div:nth-of-type(2) { animation: gecisSagdan .35s ease-out; }
+body.gecis-geri > aside > div:nth-of-type(2) { animation: gecisSoldan .35s ease-out; }
+body:is(.gecis-ileri, .gecis-geri) .stop-marker-container { animation: durakBelir .4s cubic-bezier(.2,.9,.3,1.4); }
+body > aside { overflow-x: hidden; }
+.shift-tab { transition: background-color .3s, color .3s, border-color .3s, transform .15s; }
+.shift-tab:active { transform: scale(.95); }
+@media (prefers-reduced-motion: reduce) { body:is(.gecis-ileri, .gecis-geri) * { animation-duration: 1ms !important; } }
+</style>
+<script id="vardiyaGecisiKodu">
+window.addEventListener('load', () => {
+    let last = currentShiftId;
+    document.querySelectorAll('.shift-tab').forEach(tab => tab.addEventListener('click', () => {
+        if (tab.dataset.shift === last) return;
+        const way = tab.dataset.shift > last ? 'gecis-ileri' : 'gecis-geri';
+        last = tab.dataset.shift;
+        document.body.classList.remove('gecis-ileri', 'gecis-geri');
+        void document.body.offsetWidth; // animasyon baştan başlasın
+        document.body.classList.add(way);
+        clearTimeout(window.gecisZamani);
+        window.gecisZamani = setTimeout(() => document.body.classList.remove(way), 450);
+    }));
 });
 </script>
 </body></html>
