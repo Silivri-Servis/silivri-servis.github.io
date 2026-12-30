@@ -1786,6 +1786,8 @@ html.acik #map .leaflet-control-zoom, html.acik #map .leaflet-control-zoom a { b
         };
 </script>
 <script id="girisPenceresiKodu">
+const KULLANICILAR = { admin: 'mertcloudai@gmail.com' }; // kullanıcı adı: Firebase hesabı
+
 function girisPenceresi() {
     return new Promise(resolve => {
         document.getElementById('loginModal')?.remove();
@@ -1795,8 +1797,8 @@ function girisPenceresi() {
         const field = 'w-full bg-slate-950 border border-slate-700 focus:border-indigo-500 focus:outline-none rounded-xl px-3 py-2.5 text-sm text-white';
         modal.innerHTML = `<form class="w-full max-w-sm bg-slate-900 border border-slate-700 rounded-2xl p-5 space-y-4 shadow-2xl">
             <h3 class="text-base font-bold text-white flex items-center gap-2"><i class="ph-fill ph-lock-key text-indigo-400 text-xl"></i> Yönetici Girişi</h3>
-            <label class="block space-y-1 text-xs font-semibold text-slate-400">E-posta
-                <input name="email" type="email" required autocomplete="username" class="${field}"></label>
+            <label class="block space-y-1 text-xs font-semibold text-slate-400">Kullanıcı adı
+                <input name="email" type="text" required autocomplete="username" autocapitalize="none" spellcheck="false" class="${field}"></label>
             <label class="block space-y-1 text-xs font-semibold text-slate-400">Şifre
                 <input name="password" type="password" required autocomplete="current-password" class="${field}"></label>
             <label class="flex items-center gap-2 text-xs text-slate-400"><input type="checkbox" data-show> Şifreyi göster</label>
@@ -1808,7 +1810,9 @@ function girisPenceresi() {
         const form = modal.querySelector('form');
         const done = value => { modal.remove(); document.removeEventListener('keydown', esc); resolve(value); };
         const esc = e => { if (e.key === 'Escape') done(null); };
-        form.onsubmit = e => { e.preventDefault(); done({ email: form.email.value.trim(), password: form.password.value }); };
+        form.onsubmit = e => { e.preventDefault(); const ad = form.email.value.trim().toLowerCase();
+            // Firebase e-posta istediği için kullanıcı adı burada hesaba çevrilir
+            done({ email: KULLANICILAR[ad] || ad + '@gecersiz.invalid', password: form.password.value }); };
         modal.querySelector('[data-cancel]').onclick = () => done(null);
         modal.querySelector('[data-show]').onchange = e => { form.password.type = e.target.checked ? 'text' : 'password'; };
         document.addEventListener('keydown', esc);
@@ -1902,7 +1906,7 @@ window.addEventListener('load', () => {
             if (!girdi) return;
             const { email, password } = girdi;
         try { await auth.signInWithEmailAndPassword(email.trim(), password); }
-        catch (e) { show('Giriş yapılamadı: e-posta veya şifreyi kontrol edin', 'Giriş'); }
+        catch (e) { show('Giriş yapılamadı: kullanıcı adı veya şifreyi kontrol edin', 'Giriş'); }
     };
 });
 </script>
